@@ -37,7 +37,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .shell.wide{max-width:1180px}
 /* Wide / desktop multi-column layouts (only when wide mode is on) */
 .shell.wide #workoutPane{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;align-items:start}
-.shell.wide #workoutPane>.slabel,.shell.wide #workoutPane>textarea,.shell.wide #workoutPane>.wk-planrow,.shell.wide #workoutPane>.addex-row{grid-column:1/-1}
+.shell.wide #workoutPane>.slabel,.shell.wide #workoutPane>textarea,.shell.wide #workoutPane>.wk-planrow,.shell.wide #workoutPane>.addex-row,.shell.wide #workoutPane>.startw,.shell.wide #workoutPane>.fsx{grid-column:1/-1}
 .shell.wide #workoutPane>.excard{margin-bottom:0}
 .shell.wide #pane-weight.active{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;align-items:start}
 .shell.wide #pane-weight.active>.card:first-child,.shell.wide #pane-weight.active>.stats-g{grid-column:1/-1}
@@ -83,6 +83,53 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .shell.wide #workoutPane>.block-hd{grid-column:1/-1}
 .shell.wide #workoutPane>.blockwrap{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem}
 .shell.wide .blockwrap>.excard{margin-bottom:0}
+
+/* Start-workout button */
+.startw{width:100%;display:flex;align-items:center;gap:9px;padding:14px 16px;margin:0 0 14px;border:none;border-radius:var(--r-lg);background:linear-gradient(180deg,var(--green),var(--green-d));color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.startw:hover{filter:brightness(1.06)}
+.startw:active{transform:translateY(1px)}
+.startw i{font-size:19px}
+.startw-sub{margin-left:auto;font-size:12px;font-weight:500;opacity:.85}
+.startw.resume{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#000))}
+
+/* Guided workout (focus) mode */
+.fsx{display:flex;flex-direction:column}
+.fs-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:none}
+.fs-k{font-size:11.5px;color:var(--text3);margin:0}
+.fs-t{font-size:13px;font-weight:600;margin:0}
+.fs-barr{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.fs-work{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text2)}
+.fs-ib{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border:0.5px solid var(--border2);border-radius:50%;background:var(--bg2);color:var(--text);font-size:16px;cursor:pointer}
+.fs-ib:hover{border-color:var(--green);color:var(--green)}
+.fs-body{background:var(--bg);border:0.5px solid var(--border);border-radius:0 0 var(--r-lg) var(--r-lg);padding:16px;text-align:center;box-shadow:var(--shadow)}
+.fs-name{font-size:21px;font-weight:700;margin:0 0 3px;line-height:1.2}
+.fs-meta{font-size:13px;color:var(--text2);margin:0 0 12px}
+.fs-gif{display:flex;justify-content:center;margin-bottom:10px}
+.fs-gif .exfig{width:190px;height:190px}
+.fs-big{font-size:52px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.02em}
+.fs-big.rest{color:var(--green);font-size:60px}
+.fs-big.paused{opacity:.45}
+.fs-biglbl{font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin:2px 0 0}
+.fs-restwrap .fs-biglbl{margin:0 0 2px}
+.fs-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.fs-dot{width:34px;height:6px;border-radius:3px;background:var(--bg3);border:0.5px solid var(--border)}
+.fs-dot.on{background:var(--green);border-color:var(--green)}
+.fs-dot.now{background:color-mix(in srgb,var(--green) 45%,transparent);border-color:var(--green)}
+.fs-cta{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:16px;margin-top:12px;border:none;border-radius:var(--r-md);background:linear-gradient(180deg,var(--green),var(--green-d));color:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.fs-cta:hover{filter:brightness(1.06)}
+.fs-cta:active{transform:translateY(1px)}
+.fs-tip{font-size:12.5px;color:var(--text3);font-style:italic;margin:10px 0 0}
+.fs-next{font-size:12.5px;color:var(--text2);margin:4px 0 0}
+.fs-log{margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border);text-align:left}
+.fs-logh{font-size:12px;font-weight:600;color:var(--text2);margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em}
+.fs-fields{display:flex;gap:10px;margin-bottom:12px}
+.fs-f{flex:1;display:flex;flex-direction:column;gap:4px}
+.fs-f>span{font-size:11.5px;color:var(--text3)}
+.fs-f .sinput,.fs-f .bw-add{height:46px;font-size:17px;font-weight:600}
+.fs-ease{padding-left:0!important}
+.fs-ease .eseg{height:36px;font-size:12px}
+.fs-exit{align-self:center;margin-top:12px;padding:9px 16px;border:none;background:none;color:var(--text3);font-family:inherit;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.fs-exit:hover{color:var(--red)}
 
 /* Exercise card */
 .excard{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);margin-bottom:.65rem;overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .18s,border-color .18s,transform .18s}
@@ -312,6 +359,11 @@ button,select,input{touch-action:manipulation}
   .easerow{display:none;padding-left:0}
   .easerow.open{display:flex}
   .eseg{height:31px}
+  /* focus mode logs ease inline — never collapsed behind a chip */
+  .easerow.fs-ease{display:flex}
+  .fs-gif .exfig{width:150px;height:150px}
+  .fs-big{font-size:46px}
+  .fs-big.rest{font-size:54px}
   /* A — lean headers: GIF + tip only when the card is expanded */
   .excard .ex-anims{display:none}
   .excard .ex-tip{display:none}
@@ -730,7 +782,184 @@ function blockHeaderHTML(b,n){
   const c=BLOCK_COLORS[b.kind]||'var(--text3)';
   return`<div class="block-hd" style="--bk:${c}"><span class="block-num">${n}</span><span class="block-lbl">${b.label}</span>${b.note?`<span class="block-note">${b.note}</span>`:''}</div>`;
 }
+
+// ── GUIDED WORKOUT SESSION ───────────────────────────────────────────────────
+// One exercise at a time with a timer. "Complete set" immediately starts the
+// rest countdown, and the just-finished set is logged on that rest screen.
+// The queue follows the day's BLOCKS: straight blocks run exercise-by-exercise,
+// superset/circuit blocks run round-robin (one set of each, then round 2 …).
+const SUPERSET_REST=45, CIRCUIT_TRANSITION=15, CIRCUIT_ROUND_REST=60;
+function parseRestSec(r){const m=/(\d+)/.exec(r||'');return m?+m[1]:60}
+function exAtIdx(ymd,ei){
+  const base=ei>=EXB?extraExercises(ymd)[ei-EXB]:planFor(ymd).exercises[ei];
+  return base?exEff(base):null;
+}
+function buildQueue(ymd){
+  const D=planFor(ymd), exs=D.exercises||[], q=[];
+  const blocks=(D.blocks&&D.blocks.length)?D.blocks:(exs.length?[{label:'',note:'',count:exs.length,kind:'straight'}]:[]);
+  let idx=0,bn=0;
+  for(const b of blocks){
+    bn++;
+    const items=[];for(let j=0;j<b.count&&idx<exs.length;j++,idx++)items.push(idx);
+    if(!items.length)continue;
+    if(b.kind==='superset'||b.kind==='circuit'){
+      const maxS=Math.max(...items.map(ei=>exEff(exs[ei]).sets));
+      for(let s=0;s<maxS;s++){
+        const inRound=items.filter(ei=>s<exEff(exs[ei]).sets);
+        inRound.forEach((ei,k)=>{
+          const last=k===inRound.length-1;
+          q.push({ei,s,bn,blabel:b.label,kind:b.kind,round:s+1,rounds:maxS,
+            tag:b.kind==='superset'?('A'+(k+1)):null,
+            rest:b.kind==='superset'?SUPERSET_REST:(last?CIRCUIT_ROUND_REST:CIRCUIT_TRANSITION)});
+        });
+      }
+    } else {
+      for(const ei of items){const ex=exEff(exs[ei]);
+        for(let s=0;s<ex.sets;s++)q.push({ei,s,bn,blabel:b.label,kind:'straight',rest:parseRestSec(ex.rest),tag:null});}
+    }
+  }
+  extraExercises(ymd).forEach((base,j)=>{const ex=exEff(base);
+    for(let s=0;s<ex.sets;s++)q.push({ei:EXB+j,s,bn:bn+1,blabel:'Added exercises',kind:'straight',rest:parseRestSec(ex.rest),tag:null});});
+  return q;
+}
+function sessBlockCount(ymd){const q=buildQueue(ymd);return q.length?q[q.length-1].bn:0}
+// ── session state (persisted, so a reload or app switch resumes mid-workout)
+function sess(){return S.session&&S.session.active?S.session:null}
+function sessSave(){save()}
+function sessPhaseMs(){const s=sess();if(!s)return 0;return s.phaseAcc+(s.paused?0:Date.now()-s.phaseStart)}
+function sessWorkMs(){const s=sess();if(!s)return 0;return s.wAcc+(s.paused?0:Date.now()-s.wStart)}
+function fmtMS(ms){const t=Math.max(0,Math.round(ms/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function sessStart(){
+  const ymd=weekDateFor(S.currentDay), q=buildQueue(ymd);
+  if(!q.length)return;
+  let qi=q.findIndex(e=>!S.sets[K(S.currentDay,e.ei,e.s,'done')]);
+  if(qi<0)qi=0; // everything already logged — start from the top
+  const now=Date.now();
+  S.session={active:true,ymd,di:S.currentDay,qi,phase:'set',phaseStart:now,phaseAcc:0,wStart:now,wAcc:0,paused:false};
+  save();renderWorkout();
+}
+function sessExit(){if(S.session)S.session.active=false;save();sessStopTick();renderWorkout()}
+function sessPauseToggle(){
+  const s=sess();if(!s)return;const now=Date.now();
+  if(s.paused){s.phaseStart=now;s.wStart=now;s.paused=false}
+  else{s.phaseAcc+=now-s.phaseStart;s.wAcc+=now-s.wStart;s.paused=true}
+  save();renderWorkout();
+}
+function sessPhaseTo(phase){
+  const s=sess();if(!s)return;const now=Date.now();
+  s.phase=phase;s.phaseAcc=0;s.phaseStart=now;
+  if(s.paused){s.paused=false;s.wStart=now}
+  save();
+}
+// Complete set → mark done and START THE REST COUNTDOWN IMMEDIATELY.
+function sessComplete(){
+  const s=sess();if(!s)return;
+  const e=buildQueue(s.ymd)[s.qi];if(!e)return;
+  S.sets[K(s.di,e.ei,e.s,'done')]=true;
+  sessPhaseTo('rest');renderWorkout();
+}
+function sessSkipRest(){
+  const s=sess();if(!s)return;
+  const q=buildQueue(s.ymd);
+  if(s.qi>=q.length-1){sessFinish();return}
+  s.qi++;sessPhaseTo('set');renderWorkout();
+}
+function sessFinish(){
+  const s=sess();if(!s)return;
+  S.dayDone[DK(s.di)]=true;S.session.active=false;save();sessStopTick();renderWorkout();
+}
+function sessBeep(){
+  try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();
+    o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();
+    setTimeout(()=>{o.stop();a.close()},200)}}catch(err){}
+  // vibrate is blocked (and logs) until the page has had a real tap
+  const ua=navigator.userActivation;
+  if(navigator.vibrate&&(!ua||ua.hasBeenActive))try{navigator.vibrate(200)}catch(err){}
+}
+// ── ticking: update the clock text in place (never re-render, it would blow
+// away a half-typed reps/weight value)
+let sessTimer=null;
+function sessStopTick(){if(sessTimer){clearInterval(sessTimer);sessTimer=null}}
+function sessStartTick(){sessStopTick();sessTimer=setInterval(sessTick,250)}
+function sessTick(){
+  const s=sess();if(!s){sessStopTick();return}
+  const wl=document.getElementById('fsWork');if(wl)wl.textContent=fmtMS(sessWorkMs());
+  const big=document.getElementById('fsBig');if(!big)return;
+  if(s.phase==='set'){big.textContent=fmtMS(sessPhaseMs());return}
+  const e=buildQueue(s.ymd)[s.qi];if(!e)return;
+  const left=e.rest*1000-sessPhaseMs();
+  big.textContent=fmtMS(left);
+  if(left<=0){sessBeep();sessSkipRest()}
+}
+// Hide the day pills / progress bar / done button while a session is running.
+function sessChrome(hide){
+  const ids=['dayPills','progLabel','doneBtn'];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=hide?'none':''});
+  const pw=document.querySelector('#pane-workout .prog-wrap');if(pw)pw.style.display=hide?'none':'';
+}
+function renderFocus(){
+  const s=sess(), q=buildQueue(s.ymd), e=q[s.qi];
+  const pane=document.getElementById('workoutPane');
+  if(!e){sessFinish();return}
+  const ex=exAtIdx(s.ymd,e.ei);
+  if(!ex){sessExit();return}
+  const nBlocks=q.length?q[q.length-1].bn:1;
+  const isBody=isBodyweight(ex);
+  const setsDone=q.filter(x=>S.sets[K(s.di,x.ei,x.s,'done')]).length;
+  const where=e.kind==='circuit'?`round ${e.round} of ${e.rounds}`:`set ${e.s+1} of ${ex.sets}`;
+  const bar=`<div class="fs-bar">
+      <div class="fs-barl">
+        <p class="fs-k">${e.blabel?`${e.blabel} · block ${e.bn} of ${nBlocks}`:`Block ${e.bn} of ${nBlocks}`}</p>
+        <p class="fs-t">${setsDone} of ${q.length} sets done</p>
+      </div>
+      <div class="fs-barr">
+        <span class="fs-work" id="fsWork">${fmtMS(sessWorkMs())}</span>
+        <button class="fs-ib" onclick="sessPauseToggle()" title="${s.paused?'Resume':'Pause'}" aria-label="${s.paused?'Resume':'Pause'}"><i class="ti ti-player-${s.paused?'play':'pause'}" aria-hidden="true"></i></button>
+      </div>
+    </div>`;
+  let body;
+  if(s.phase==='set'){
+    const dots=Array.from({length:ex.sets},(_,k)=>{
+      const dn=S.sets[K(s.di,e.ei,k,'done')];
+      return`<span class="fs-dot${dn?' on':k===e.s?' now':''}"></span>`;
+    }).join('');
+    body=`<div class="fs-body">
+      <p class="fs-name">${e.tag?`<span class="ex-tag">${e.tag}</span> `:''}${ex.name}</p>
+      <p class="fs-meta">${ex.meta} · ${ex.reps}${e.kind==='circuit'?` · ${where}`:''}</p>
+      <div class="fs-gif">${getAnimHTML(ex.anim)}</div>
+      <div class="fs-big${s.paused?' paused':''}" id="fsBig">${fmtMS(sessPhaseMs())}</div>
+      <p class="fs-biglbl">${s.paused?'paused':'this set'}</p>
+      <div class="fs-dots">${dots}</div>
+      <button class="fs-cta" onclick="sessComplete()"><i class="ti ti-check" aria-hidden="true"></i> Complete ${e.kind==='circuit'?'set':'set '+(e.s+1)}</button>
+      ${ex.tip?`<p class="fs-tip">${ex.tip}</p>`:''}
+    </div>`;
+  } else {
+    const nx=q[s.qi+1], nxEx=nx?exAtIdx(s.ymd,nx.ei):null;
+    const left=e.rest*1000-sessPhaseMs();
+    body=`<div class="fs-body fs-restwrap">
+      <p class="fs-biglbl">${s.paused?'paused':'rest'}</p>
+      <div class="fs-big rest${s.paused?' paused':''}" id="fsBig">${fmtMS(left)}</div>
+      <p class="fs-next">${nxEx?`next — ${nxEx.name}${nx.kind==='circuit'?` · round ${nx.round}`:` · set ${nx.s+1}`}`:'last set — nice work'}</p>
+      <div class="fs-log">
+        <p class="fs-logh">Log ${ex.name} · set ${e.s+1}</p>
+        <div class="fs-fields">
+          <label class="fs-f"><span>Reps</span><input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="${(ex.reps||'').replace(/[^0-9–-]/g,'')||'—'}" value="${S.sets[K(s.di,e.ei,e.s,'reps')]??''}" onchange="setV(${s.di},${e.ei},${e.s},'reps',this.value)"></label>
+          <label class="fs-f"><span>Weight kg</span>${weightCell(isBody,S.sets[K(s.di,e.ei,e.s,'weight')],`setV(${s.di},${e.ei},${e.s},'weight',this.value)`)}</label>
+        </div>
+        ${easeSegsHTML(S.sets[K(s.di,e.ei,e.s,'ease')],`easePick(this,${s.di},${e.ei},${e.s})`,'fs-ease')}
+      </div>
+      <button class="fs-cta" onclick="sessSkipRest()"><i class="ti ti-player-track-next" aria-hidden="true"></i> ${nx?'Start next set now':'Finish workout'}</button>
+    </div>`;
+  }
+  pane.innerHTML=`<div class="fsx">${bar}${body}
+    <button class="fs-exit" onclick="sessExit()"><i class="ti ti-x" aria-hidden="true"></i> Exit workout mode</button></div>`;
+  sessChrome(true);
+  s.paused?sessStopTick():sessStartTick();
+}
 function renderWorkout(){
+  const s0=sess();
+  if(s0&&s0.ymd===weekDateFor(S.currentDay)){renderFocus();return}
+  sessStopTick();sessChrome(false);
   const i=S.currentDay, ymd=weekDateFor(i), D=planFor(ymd), overridden=planIdxFor(ymd)!==i;
   document.getElementById('dayPills').innerHTML=PLAN.map((d,j)=>{
     const pj=planFor(weekDateFor(j));
@@ -815,7 +1044,15 @@ function renderWorkout(){
     bodyHtml+=`<div class="block-hd" style="--bk:var(--text3)"><span class="block-num"><i class="ti ti-plus" aria-hidden="true"></i></span><span class="block-lbl">Added exercises</span></div>`;
     bodyHtml+=extras2.map((ex,j)=>exCardHTML([ex,EXB+j],null)).join('');
   }
-  pane.innerHTML=planBar+bodyHtml+addExSelectHTML(ymd,'w')+`<div class="slabel">Workout notes</div>
+  // "Start workout" — the day's full list stays above/below it; guided mode
+  // begins at the first set that isn't already logged.
+  const q0=buildQueue(ymd), qDone=q0.filter(x=>S.sets[K(i,x.ei,x.s,'done')]).length;
+  const startBar=q0.length?`<button class="startw${qDone&&qDone<q0.length?' resume':''}" onclick="sessStart()">
+      <i class="ti ti-player-play" aria-hidden="true"></i>
+      <span>${qDone===0?'Start workout':qDone>=q0.length?'Redo workout':'Resume workout'}</span>
+      <span class="startw-sub">${q0.length-qDone} of ${q0.length} sets left</span>
+    </button>`:'';
+  pane.innerHTML=planBar+startBar+bodyHtml+addExSelectHTML(ymd,'w')+`<div class="slabel">Workout notes</div>
   <textarea class="finput" rows="3" placeholder="How did it feel? PRs? Adjustments…" style="width:100%;resize:none" oninput="setDayNote('${ymd}',this.value)">${dayNoteOf(ymd)}</textarea>`;
   initFigures();
 }
@@ -913,10 +1150,10 @@ const WEIGHT_OPTS=(()=>{const a=['BW',0];for(let w=2;w<=20;w++)a.push(w);for(let
 // Ease 0–10 as tap segments (replaced the dropdown): fill colors by meaning band.
 const EASE_BANDS=[[0,2,'brutal','#E24B4A'],[3,4,'hard','#F59E0B'],[5,6,'solid','#8A8A85'],[7,8,'comfortable','#0F6E56'],[9,10,'effortless','#1D9E75']];
 function easeBand(v){for(const b of EASE_BANDS)if(v>=b[0]&&v<=b[1])return b;return EASE_BANDS[2]}
-function easeSegsHTML(cur,pickCall){
+function easeSegsHTML(cur,pickCall,cls){
   cur=(cur===''||cur==null)?-1:+cur;
   const band=cur>=0?easeBand(cur):null;
-  let h=`<div class="easerow"><span class="ease-lbl">Ease</span><div class="easewrap">`;
+  let h=`<div class="easerow${cls?' '+cls:''}"><span class="ease-lbl">Ease</span><div class="easewrap">`;
   for(let v=0;v<=10;v++){
     const on=cur>=0&&v<=cur;
     h+=`<button type="button" class="eseg" data-v="${v}"${on?` style="background:${band[3]};border-color:${band[3]};color:#fff"`:''} title="${v} — ${easeBand(v)[2]}" aria-label="Ease ${v} (${easeBand(v)[2]})" aria-pressed="${cur===v}" onclick="${pickCall}">${v}</button>`;
