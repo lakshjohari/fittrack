@@ -119,7 +119,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .fs-cta:hover{filter:brightness(1.06)}
 .fs-cta:active{transform:translateY(1px)}
 .fs-tip{font-size:12.5px;color:var(--text3);font-style:italic;margin:10px 0 0}
-.fs-next{font-size:12.5px;color:var(--text2);margin:4px 0 0}
+/* "Up next" preview */
+.fs-nextrow{display:flex;align-items:center;gap:11px;margin-top:14px;padding:9px 11px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r-md);text-align:left}
+.fs-nextthumb{width:46px;height:46px;border-radius:8px;object-fit:contain;background:#fff;flex-shrink:0}
+.fs-nextthumb-x{display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--text3);font-size:21px}
+.fs-nextrow.last i{font-size:22px;color:var(--text3);width:46px;text-align:center;flex-shrink:0}
+.fs-nextxt{min-width:0}
+.fs-nextlbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin:0}
+.fs-nextname{font-size:13.5px;font-weight:600;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-nextmeta{font-size:11.5px;color:var(--text3);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* deliberately quiet: it sits under your thumb and skipping rest is not the
+   intended action — the countdown advances on its own */
+.fs-skip{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px auto 0;padding:9px 18px;border:0.5px solid var(--border);border-radius:var(--r-md);background:none;color:var(--text3);font-family:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+.fs-skip:hover{border-color:var(--border2);color:var(--text2)}
+.fs-skip i{font-size:14px}
 .fs-log{margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border);text-align:left}
 .fs-logh{font-size:12px;font-weight:600;color:var(--text2);margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em}
 .fs-fields{display:flex;gap:10px;margin-bottom:12px}
@@ -891,6 +904,23 @@ function sessTick(){
   big.textContent=fmtMS(left);
   if(left<=0){sessBeep();sessSkipRest()}
 }
+// "Up next" preview — shown in BOTH phases so you can set up the next move
+// (grab the other dumbbell, move to the bench) before you get there.
+function nextUpHTML(q,qi,ymd){
+  const nx=q[qi+1];
+  if(!nx)return`<div class="fs-nextrow last"><i class="ti ti-flag-check" aria-hidden="true"></i>
+    <div class="fs-nextxt"><p class="fs-nextlbl">Up next</p><p class="fs-nextname">Last set — then you're done</p></div></div>`;
+  const ex=exAtIdx(ymd,nx.ei); if(!ex)return'';
+  const src=gifSrc(ex.anim);
+  const thumb=src?`<img class="fs-nextthumb" src="${src}" alt="" loading="lazy" decoding="async">`
+    :`<span class="fs-nextthumb fs-nextthumb-x"><i class="ti ti-barbell" aria-hidden="true"></i></span>`;
+  const detail=nx.kind==='circuit'?`round ${nx.round} of ${nx.rounds}`:`set ${nx.s+1}`;
+  return`<div class="fs-nextrow">${thumb}<div class="fs-nextxt">
+      <p class="fs-nextlbl">Up next</p>
+      <p class="fs-nextname">${nx.tag?`<span class="ex-tag">${nx.tag}</span> `:''}${ex.name}</p>
+      <p class="fs-nextmeta">${detail} · ${ex.meta}</p>
+    </div></div>`;
+}
 // Hide the day pills / progress bar / done button while a session is running.
 function sessChrome(hide){
   const ids=['dayPills','progLabel','doneBtn'];
@@ -932,14 +962,15 @@ function renderFocus(){
       <div class="fs-dots">${dots}</div>
       <button class="fs-cta" onclick="sessComplete()"><i class="ti ti-check" aria-hidden="true"></i> Complete ${e.kind==='circuit'?'set':'set '+(e.s+1)}</button>
       ${ex.tip?`<p class="fs-tip">${ex.tip}</p>`:''}
+      ${nextUpHTML(q,s.qi,s.ymd)}
     </div>`;
   } else {
-    const nx=q[s.qi+1], nxEx=nx?exAtIdx(s.ymd,nx.ei):null;
+    const nx=q[s.qi+1];
     const left=e.rest*1000-sessPhaseMs();
     body=`<div class="fs-body fs-restwrap">
       <p class="fs-biglbl">${s.paused?'paused':'rest'}</p>
       <div class="fs-big rest${s.paused?' paused':''}" id="fsBig">${fmtMS(left)}</div>
-      <p class="fs-next">${nxEx?`next — ${nxEx.name}${nx.kind==='circuit'?` · round ${nx.round}`:` · set ${nx.s+1}`}`:'last set — nice work'}</p>
+      ${nextUpHTML(q,s.qi,s.ymd)}
       <div class="fs-log">
         <p class="fs-logh">Log ${ex.name} · set ${e.s+1}</p>
         <div class="fs-fields">
@@ -948,7 +979,8 @@ function renderFocus(){
         </div>
         ${easeSegsHTML(S.sets[K(s.di,e.ei,e.s,'ease')],`easePick(this,${s.di},${e.ei},${e.s})`,'fs-ease')}
       </div>
-      <button class="fs-cta" onclick="sessSkipRest()"><i class="ti ti-player-track-next" aria-hidden="true"></i> ${nx?'Start next set now':'Finish workout'}</button>
+      ${nx?`<button class="fs-skip" onclick="sessSkipRest()"><i class="ti ti-player-track-next" aria-hidden="true"></i> Skip rest</button>`
+          :`<button class="fs-cta" onclick="sessFinish()"><i class="ti ti-flag-check" aria-hidden="true"></i> Finish workout</button>`}
     </div>`;
   }
   pane.innerHTML=`<div class="fsx">${bar}${body}
