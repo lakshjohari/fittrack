@@ -340,6 +340,11 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.72}}
 .fs-big.rest:not(.paused){animation:breathe 2s ease-in-out infinite}
 .fs-body{animation:fadeUp .2s cubic-bezier(.33,1,.68,1) both}
+/* OLED burn-in guard: the 1-2px drift is eased over 2s so it never reads as
+   a jump. Neutralised by the reduced-motion block below. */
+#workoutPane{transition:transform 2s linear}
+.wake-warn{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;font-size:11.5px;color:var(--text3);text-align:center;line-height:1.4}
+.wake-warn i{font-size:14px;flex-shrink:0}
 /* skeleton shimmer, used while a render is pending */
 .shimmer{background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);background-size:180% 100%;animation:sheen 1.3s linear infinite}
 @media(prefers-reduced-motion:reduce){
@@ -1226,9 +1231,12 @@ function sessStart(){
   if(qi<0)qi=0; // everything already logged — start from the top
   const now=Date.now();
   S.session={active:true,ymd,di:S.currentDay,qi,phase:'set',phaseStart:now,phaseAcc:0,wStart:now,wAcc:0,paused:false};
+  // This call is inside the Start button's tap, the one moment iOS lets us
+  // unlock audio and take a wake lock. Doing it anywhere else silently fails.
+  audioUnlock();wakeAcquire();shiftStart();
   save();renderWorkout();
 }
-function sessExit(){if(S.session)S.session.active=false;save();sessStopTick();renderWorkout()}
+function sessExit(){if(S.session)S.session.active=false;save();sessStopTick();wakeRelease();shiftStop();renderWorkout()}
 function sessPauseToggle(){
   const s=sess();if(!s)return;const now=Date.now();
   if(s.paused){s.phaseStart=now;s.wStart=now;s.paused=false}
@@ -1250,7 +1258,8 @@ function sessComplete(){
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   S.sets[K(s.di,e.ei,e.s,'done')]=true;
   S.sets[K(s.di,e.ei,e.s,'secs')]=Math.round(sessPhaseMs()/1000);
-  sessPhaseTo('rest');renderWorkout();
+  CUES.setDone();
+  sessPhaseTo('rest');s._cue={};renderWorkout();
 }
 // Leaving the rest phase is the ONE place actual rest can be measured. Normally
 // sessTick auto-advances at the prescribed time, but a locked screen throttles
@@ -1269,16 +1278,103 @@ function sessSkipRest(){
 }
 function sessFinish(){
   const s=sess();if(!s)return;
-  S.dayDone[DK(s.di)]=true;S.session.active=false;save();sessStopTick();renderWorkout();
+  S.dayDone[DK(s.di)]=true;S.session.active=false;save();
+  sessStopTick();wakeRelease();shiftStop();CUES.finish();renderWorkout();
 }
-function sessBeep(){
-  try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();
-    o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();
-    setTimeout(()=>{o.stop();a.close()},200)}}catch(err){}
-  // vibrate is blocked (and logs) until the page has had a real tap
-  const ua=navigator.userActivation;
-  if(navigator.vibrate&&(!ua||ua.hasBeenActive))try{navigator.vibrate(200)}catch(err){}
+// ── AUDIO CUES ───────────────────────────────────────────────────────────────
+// ONE long-lived AudioContext, unlocked by the Start button's real tap. iOS
+// starts every context suspended and only a user gesture may resume it, so
+// creating a fresh one per beep (the old behaviour) goes silent on iPhone once
+// the screen has been idle.
+let _audioCtx=null;
+function audioUnlock(){
+  try{
+    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    if(!_audioCtx)_audioCtx=new A();
+    if(_audioCtx.state==='suspended')_audioCtx.resume();
+  }catch(err){}
 }
+// freq/ms//volume triples let one function cover every cue.
+function tone(freq,ms,vol,type){
+  try{
+    audioUnlock();if(!_audioCtx||_audioCtx.state!=='running')return;
+    const a=_audioCtx,o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+    // short fade in/out — a hard start/stop clicks audibly
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol==null?.14:vol,t+.012);
+    g.gain.linearRampToValueAtTime(0,t+ms/1000);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+ms/1000+.02);
+  }catch(err){}
+}
+function buzz(pattern){
+  const ua=navigator.userActivation;        // vibrate is blocked (and logs) until
+  if(navigator.vibrate&&(!ua||ua.hasBeenActive))   // the page has had a real tap
+    try{navigator.vibrate(pattern)}catch(err){}
+}
+// The cue vocabulary — each one sounds distinct so you can tell them apart
+// without looking at the phone, which is the whole point.
+const CUES={
+  countdown(){tone(660,110,.10)},                                     // 3·2·1 ticks
+  go(){tone(880,130,.16);setTimeout(()=>tone(1320,220,.16),140);buzz([120,60,120])},
+  setDone(){tone(520,120,.12)},                                       // set banked
+  halfway(){tone(440,90,.07)},                                        // rest halfway
+  finish(){[0,160,320].forEach((d,i)=>setTimeout(()=>tone(660+i*220,260,.16),d));buzz([200,80,200,80,300])}
+};
+function sessBeep(){CUES.go()}
+// ── SCREEN WAKE LOCK ─────────────────────────────────────────────────────────
+// Held ONLY while a workout is actually running, never otherwise — keeping a
+// phone awake is a battery cost the user shouldn't pay for browsing their log.
+// The OS drops the lock whenever the tab is hidden, so it must be re-acquired
+// on visibilitychange or the screen sleeps after the first glance away.
+let _wakeLock=null,_wakeDenied=false;
+async function wakeAcquire(){
+  try{
+    if(!('wakeLock'in navigator)){_wakeDenied=true;return}
+    if(_wakeLock)return;
+    _wakeLock=await navigator.wakeLock.request('screen');
+    _wakeDenied=false;
+    _wakeLock.addEventListener('release',()=>{_wakeLock=null});
+  }catch(err){
+    // Denied (tab unfocused), or unsupported — iOS before 16.4 has no Wake Lock
+    // at all. Nothing to retry here; say so in the UI instead of silently
+    // letting the screen die in the middle of a set.
+    _wakeLock=null;_wakeDenied=true;
+  }
+  const el=document.getElementById('wakeWarn');if(el)el.style.display=_wakeDenied?'':'none';
+}
+function wakeRelease(){try{if(_wakeLock)_wakeLock.release()}catch(err){}_wakeLock=null}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&sess())wakeAcquire(); else if(!sess())wakeRelease();
+});
+
+// ── OLED BURN-IN GUARD ───────────────────────────────────────────────────────
+// With the screen forced awake for ~45 minutes showing a mostly-static dark
+// layout, a big static timer is exactly the shape that burns into OLED. Every
+// 50s the whole session view shifts by a pixel or two around a 12-step cycle —
+// far too small to notice while training, far more than enough to stop any one
+// pixel holding the same bright value for the session. Disabled under
+// prefers-reduced-motion (and the transition is already neutralised there).
+const SHIFT=[[0,0],[1,0],[2,1],[2,2],[1,2],[0,3],[-1,2],[-2,2],[-2,1],[-1,0],[0,-1],[1,-1]];
+let _shiftIdx=0,_shiftTimer=null;
+function shiftStart(){
+  shiftStop();
+  // NOT gated on prefers-reduced-motion: someone who dislikes animation still
+  // owns an OLED panel, and this protects the hardware. The reduced-motion block
+  // kills the 2s easing instead, so the 1-2px step just lands instantly — which
+  // is imperceptible either way.
+  _shiftTimer=setInterval(()=>{
+    _shiftIdx=(_shiftIdx+1)%SHIFT.length;
+    const el=document.getElementById('workoutPane');
+    if(el)el.style.transform=`translate(${SHIFT[_shiftIdx][0]}px,${SHIFT[_shiftIdx][1]}px)`;
+  },50000);
+}
+function shiftStop(){
+  if(_shiftTimer){clearInterval(_shiftTimer);_shiftTimer=null}
+  const el=document.getElementById('workoutPane');if(el)el.style.transform='';
+  _shiftIdx=0;
+}
+
 // ── ticking: update the clock text in place (never re-render, it would blow
 // away a half-typed reps/weight value)
 let sessTimer=null;
@@ -1292,7 +1388,16 @@ function sessTick(){
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   const left=e.rest*1000-sessPhaseMs();
   big.textContent=fmtMS(left);
-  if(left<=0){sessBeep();sessSkipRest()}
+  // Cues so you know the next set is coming WITHOUT looking at the phone: one
+  // soft tick at the halfway mark, then 3·2·1, then the two-tone "go". Each
+  // fires once per rest — _cueMark records which were already played.
+  const secLeft=Math.ceil(left/1000), half=Math.round(e.rest/2);
+  if(!s._cue)s._cue={};
+  if(left>0){
+    if(secLeft===half&&!s._cue.h){s._cue.h=1;CUES.halfway()}
+    if(secLeft<=3&&secLeft>=1&&!s._cue['c'+secLeft]){s._cue['c'+secLeft]=1;CUES.countdown()}
+  }
+  if(left<=0){s._cue={};sessBeep();sessSkipRest()}
 }
 // "Up next" preview — shown in BOTH phases so you can set up the next move
 // (grab the other dumbbell, move to the bench) before you get there.
@@ -1375,8 +1480,12 @@ function renderFocus(){
     </div>`;
   }
   pane.innerHTML=`<div class="fsx">${bar}${body}
+    <p class="wake-warn" id="wakeWarn" style="display:none"><i class="ti ti-bulb-off" aria-hidden="true"></i> Your phone may sleep — this browser won't let the app hold the screen on.</p>
     <button class="fs-exit" onclick="sessExit()"><i class="ti ti-x" aria-hidden="true"></i> Exit workout mode</button></div>`;
   sessChrome(true);
+  // Also covers RESUME after a reload, where sessStart() never ran. A wake lock
+  // may need a gesture, so this can fail quietly — visibilitychange retries.
+  wakeAcquire();shiftStart();
   s.paused?sessStopTick():sessStartTick();
 }
 function renderWorkout(){
