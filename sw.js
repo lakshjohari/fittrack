@@ -1,6 +1,10 @@
 /* FitTrack service worker — offline caching */
-const CACHE = 'fittrack-v1';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+// Bumped to v2 when the self-hosted font was added, so the new CORE list installs.
+// Only the HTTP cache is dropped on activate — localStorage (your training log)
+// is a different store and is never touched.
+const CACHE = 'fittrack-v2';
+const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+              './fonts/manrope-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

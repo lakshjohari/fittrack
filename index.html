@@ -47,7 +47,12 @@
     --shadow:none;--shadow-md:0 10px 34px rgba(0,0,0,.55);
   }
 }
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--page);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5;letter-spacing:-0.011em}
+/* Manrope, self-hosted (24.7 KB latin variable subset) rather than a Google Fonts
+   link — this is an offline-capable PWA and must not need the network to look
+   right. Licence: SIL OFL 1.1, fonts/OFL.txt. Variable 400-800 in one file. */
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400 800;font-display:swap;
+  src:url('fonts/manrope-latin.woff2') format('woff2')}
+body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--page);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5;letter-spacing:-0.011em;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .shell{max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 .shell.wide{max-width:1180px}
 /* Wide / desktop multi-column layouts (only when wide mode is on) */
@@ -289,6 +294,129 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 /* phone-only ease chip (col in the set row); hidden on desktop where segments are always visible */
 .ease-chip{display:none;align-items:center;justify-content:center;height:100%;min-height:30px;padding:0 6px;border:0.5px solid var(--border2);border-radius:14px;background:none;color:var(--text2);font-size:11px;font-family:inherit;cursor:pointer;line-height:1;white-space:nowrap}
 .sn{font-size:12.5px;color:var(--text3);text-align:center}
+.sn-na{display:flex;align-items:center;justify-content:center;height:100%;min-height:31px;font-size:13px;color:var(--text3)}
+/* ===== Motion =====================================================
+   Rules: only transform/opacity (compositor-only, no layout thrash),
+   120-260ms, one easing curve, and everything off under reduced-motion.
+   Motion is feedback here — it confirms a tap — never decoration.      */
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes sheen{from{background-position:-180% 0}to{background-position:180% 0}}
+.tab.active{animation:fadeUp .22s cubic-bezier(.33,1,.68,1) both}
+/* exercise cards deal in: tap feedback, the chevron, and the done state */
+.excard{transition:background .18s ease,box-shadow .18s ease}
+.exhead{transition:transform .12s cubic-bezier(.33,1,.68,1)}
+.exhead:active{transform:scale(.985)}
+.ex-chev{transition:transform .2s cubic-bezier(.33,1,.68,1)}
+.ex-chev.open{transform:rotate(180deg)}
+.ex-pip{transition:background .2s ease,transform .2s cubic-bezier(.33,1,.68,1)}
+.ex-pip.on{transform:scale(1.18)}
+.ex-coach{animation:popIn .26s cubic-bezier(.33,1,.68,1) both}
+/* a logged set should feel logged */
+.scheck{transition:background .16s ease,border-color .16s ease,transform .16s cubic-bezier(.34,1.56,.64,1)}
+.scheck:active{transform:scale(.88)}
+.scheck.done{animation:popIn .26s cubic-bezier(.34,1.56,.64,1) both}
+.brow{transition:background .18s ease,transform .12s cubic-bezier(.33,1,.68,1)}
+.brow .bv:active{transform:scale(.99)}
+.brow.open{animation:fadeUp .2s cubic-bezier(.33,1,.68,1) both}
+.eseg{transition:background .12s ease,border-color .12s ease,transform .12s ease}
+.eseg:active{transform:scale(.9)}
+/* progress + nav */
+.prog-fill,.hero-bar .bar i{transition:width .45s cubic-bezier(.33,1,.68,1)}
+.nav-btn i{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.nav-btn.active i{transform:translateY(-1px) scale(1.1)}
+.nav-btn b{animation:fadeUp .18s ease both}
+.startw,.fs-cta,.data-btn,.bdone{transition:transform .12s cubic-bezier(.33,1,.68,1),filter .15s ease}
+.startw:active,.fs-cta:active,.data-btn:active,.bdone:active{transform:scale(.97)}
+.coach-row{animation:fadeUp .26s cubic-bezier(.33,1,.68,1) both}
+.coach-row:nth-child(2){animation-delay:.04s}.coach-row:nth-child(3){animation-delay:.08s}
+.coach-row:nth-child(4){animation-delay:.12s}.coach-row:nth-child(5){animation-delay:.16s}
+.ccell{transition:transform .15s cubic-bezier(.34,1.56,.64,1),background .15s ease}
+.ccell:active{transform:scale(.92)}
+.morerow{transition:background .15s ease}
+.mr-chev{transition:transform .2s cubic-bezier(.33,1,.68,1)}
+.morerow.on .mr-chev{transform:rotate(90deg)}   /* .on is put on the row by toggleMore */
+/* the rest clock in guided mode: a slow breath so it reads as "running" */
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.72}}
+.fs-big.rest:not(.paused){animation:breathe 2s ease-in-out infinite}
+.fs-body{animation:fadeUp .2s cubic-bezier(.33,1,.68,1) both}
+/* skeleton shimmer, used while a render is pending */
+.shimmer{background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);background-size:180% 100%;animation:sheen 1.3s linear infinite}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+/* Set rows — "option B": plain-text pre-filled rows, tap to edit (2026-12-01) */
+.brow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:var(--r-md);background:var(--bg2);margin-bottom:7px}
+.brow .bn{width:16px;flex-shrink:0;font-size:11.5px;font-weight:700;color:var(--text3);font-variant-numeric:tabular-nums}
+.brow .bv{flex:1;min-width:0;text-align:left;border:none;background:none;padding:0;font-family:inherit;font-size:13.5px;color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums}
+.brow .bv em{font-style:normal;color:var(--text3);font-size:12px}
+.brow.ghost .bv{color:var(--text3)}          /* suggested, not yet logged */
+.brow.done{background:var(--green-l)}
+.brow.done .bv{color:var(--text)}
+.brow.open{display:block;background:var(--bg3);border:1.5px solid var(--green);padding:12px}
+.boh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.boh span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
+.bdone{border:none;background:var(--green);color:var(--on-green);font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 13px;border-radius:var(--r-pill);cursor:pointer}
+.bf{display:flex;gap:9px;margin-bottom:10px}
+.bf label{flex:1;min-width:0}
+.bf label>span{display:block;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.bf .sinput{font-size:16px;font-weight:650;padding:10px 5px}
+.brow.open .easerow{display:flex;margin:0}
+/* "How & demo" fold — replaces the gif + YouTube + how-to stack above the sets */
+.howfold{margin-top:11px}
+.howfold-s{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--bg2);border-radius:var(--r-md);font-size:12px;color:var(--text2);user-select:none}
+.howfold-s::-webkit-details-marker{display:none}
+.howfold-s .hf-chev{margin-left:auto;font-size:14px;transition:transform .15s}
+.howfold[open] .hf-chev{transform:rotate(180deg)}
+.howfold-b{padding-top:11px}
+/* "Feeling strong?" rest-day offer + the easy-day banner */
+.fs-offer{background:var(--bg);border-radius:var(--r-lg);padding:15px 16px 16px;margin-bottom:12px;box-shadow:var(--shadow);animation:fadeUp .26s cubic-bezier(.33,1,.68,1) both}
+.fs-offer-h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+.fs-offer-h i{font-size:16px}
+.fs-offer-n{font-size:17px;font-weight:700;letter-spacing:-.02em;margin:7px 0 0}
+.fs-offer-w{font-size:12.5px;color:var(--text2);line-height:1.5;margin:6px 0 13px}
+.fs-offer-w b{color:var(--text)}
+.fs-offer .startw{position:static;margin:0;width:100%}
+.light-note{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border-radius:var(--r-md);background:var(--bg2);border-left:2.5px solid var(--accent);font-size:12px;line-height:1.45;color:var(--text2)}
+.light-note i{color:var(--accent);font-size:16px;flex-shrink:0;margin-top:1px}
+.light-note b{color:var(--text)}
+/* Coach badge on an exercise card + full note inside the opened card */
+.ex-coach{display:inline-flex;align-items:center;gap:3px;margin-left:7px;padding:1px 7px 1px 5px;border-radius:var(--r-pill);font-size:10px;font-weight:700;letter-spacing:-.01em;vertical-align:1px;white-space:nowrap}
+.ex-coach i{font-size:12px}
+.ex-coachnote{display:flex;gap:9px;margin:0 0 11px;padding:9px 11px;border-radius:var(--r-md);background:color-mix(in srgb,var(--cc) 11%,transparent);border-left:2.5px solid var(--cc);font-size:12px;line-height:1.45;color:var(--text)}
+.ex-coachnote i{color:var(--cc);font-size:16px;flex-shrink:0;margin-top:1px}
+.ex-coachnote .cn-lbl{color:var(--cc);font-weight:700;text-transform:uppercase;font-size:10.5px;letter-spacing:.04em}
+.ex-coachnote b{font-weight:700;color:var(--cc)}   /* the weight inside the advice — NOT uppercased */
+.fs-log .ex-coachnote{text-align:left;margin-bottom:13px}
+/* Coach card (Progress, above the calendar) */
+.coach-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.coach-sum{display:flex;gap:11px;font-size:11.5px;font-weight:650}
+.coach-empty{font-size:13px;color:var(--text3);line-height:1.5}
+.coach-list{display:flex;flex-direction:column;gap:1px;border-radius:var(--r-md);overflow:hidden}
+.coach-row{display:flex;gap:11px;padding:12px 0;border-top:0.5px solid var(--border)}
+.coach-row:first-child{border-top:0;padding-top:2px}
+.coach-badge{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;padding:7px 4px;border-radius:var(--r-sm);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;line-height:1.15}
+.coach-badge i{font-size:16px}
+.coach-main{min-width:0;flex:1}
+.coach-name{font-size:14.5px;font-weight:650;margin:0;letter-spacing:-.01em}
+.coach-chips{font-size:11.5px;color:var(--text2);margin:2px 0 0;font-variant-numeric:tabular-nums}
+.coach-chips em{font-style:normal;color:var(--text3)}
+.coach-advice{font-size:12.5px;color:var(--text);margin:5px 0 0;line-height:1.45}
+.coach-advice b{font-weight:700;color:var(--green)}
+/* Equipment screen (Progress ▸ Equipment) */
+.gear-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gear-hint{display:block;font-style:normal;font-size:11px;color:var(--text3);margin-top:4px;line-height:1.35}
+.gear-check{display:flex;align-items:flex-start;gap:9px;margin:14px 0 0;font-size:13.5px;color:var(--text);cursor:pointer}
+.gear-check input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--green);flex-shrink:0}
+.gear-warn{display:flex;gap:9px;margin-top:12px;padding:11px 12px;border-radius:var(--r-md);background:color-mix(in srgb,#E24B4A 13%,transparent);color:var(--text);font-size:12.5px;line-height:1.45}
+.gear-warn i{color:#E24B4A;font-size:17px;flex-shrink:0;margin-top:1px}
+.gear-out{margin-top:14px;display:flex;flex-direction:column;gap:1px;border-radius:var(--r-md);overflow:hidden;background:var(--bg2)}
+.gear-out>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:10px 12px;background:var(--bg2)}
+.gear-out span{font-size:12.5px;color:var(--text2);flex:1}
+.gear-out b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.gear-out em{font-style:normal;font-size:10.5px;color:var(--text3);flex-basis:100%;margin-top:-2px}
+@media(max-width:339px){.gear-grid{grid-template-columns:1fr}}
 .sinput{border:0.5px solid var(--border);border-radius:var(--r-md);padding:7px 5px;font-size:13px;text-align:center;background:var(--bg2);color:var(--text);width:100%;font-family:inherit}
 .sinput:focus{outline:none;border-color:var(--green)}
 .bw-add{width:100%;border:0.5px dashed var(--border2);border-radius:var(--r-md);background:var(--bg2);color:var(--text2);font-size:12px;font-weight:500;padding:6px 4px;cursor:pointer;font-family:inherit;line-height:1;display:flex;align-items:center;justify-content:center;gap:3px}
@@ -461,6 +589,12 @@ button,select,input{touch-action:manipulation}
 /* ===== Phone layout (≤640px): bottom tab bar, tighter cards ===== */
 @media(max-width:640px){
   .layout-toggle{display:none} /* wide mode is meaningless on a phone */
+  /* Five tabs can't show five words at 360px, so phones show icons only and the
+     ACTIVE tab alone gets its label. Icons grow to stay a comfortable target. */
+  .nav-btn{flex-direction:column;gap:3px;padding:9px 0}
+  .nav-btn i{font-size:21px}
+  .nav-btn b{display:none;font-size:10.5px;font-weight:650;letter-spacing:-.01em}
+  .nav-btn.active b{display:block}
   /* neutralize a saved wide-layout pref: single column always.
      NOTE: every wide-mode grid container needs an entry here — a new one
      (e.g. .blockwrap) will otherwise stay 2-col on phones. */
@@ -522,7 +656,10 @@ button,select,input{touch-action:manipulation}
      width (side-by-side squeezed the text column, badly inside block rails) */
   .excard:has(.exbody.open) .exhead{flex-wrap:wrap}
   .excard:has(.exbody.open) .ex-anims{display:flex;order:3;flex:0 0 100%;width:auto;min-width:0;border-right:none;border-top:0.5px solid var(--border)}
-  .excard:has(.exbody.open) .exfig{width:150px;height:150px}
+  /* was 150px full-width: too dominant once the sets moved to the top of the
+     card (option B). Compact strip instead — the fold has YouTube + steps. */
+  .excard:has(.exbody.open) .ex-anims{padding:7px}
+  .excard:has(.exbody.open) .exfig{width:104px;height:104px}
   /* month calendar: square state cards */
   .cal-grid{gap:4px}
   .cnum{font-size:13px}
@@ -549,10 +686,13 @@ button,select,input{touch-action:manipulation}
   </span>
 </div>
 <nav class="nav" role="tablist">
-  <button class="nav-btn active" onclick="switchTab('workout')" id="tab-workout"><i class="ti ti-barbell" aria-hidden="true"></i> Workout</button>
-  <button class="nav-btn" onclick="switchTab('weight')" id="tab-weight"><i class="ti ti-scale" aria-hidden="true"></i> Weight</button>
-  <button class="nav-btn" onclick="switchTab('measure')" id="tab-measure"><i class="ti ti-ruler-measure" aria-hidden="true"></i> Measure</button>
-  <button class="nav-btn" onclick="switchTab('progress')" id="tab-progress"><i class="ti ti-chart-line" aria-hidden="true"></i> Progress</button>
+  <!-- On phones only the ACTIVE tab shows its label (see .nav-btn b in the mobile
+       block) — five tabs can't fit five words at 360px. Labels stay on desktop. -->
+  <button class="nav-btn active" onclick="switchTab('workout')" id="tab-workout" aria-label="Workout"><i class="ti ti-barbell" aria-hidden="true"></i><b>Workout</b></button>
+  <button class="nav-btn" onclick="switchTab('weight')" id="tab-weight" aria-label="Weight"><i class="ti ti-scale" aria-hidden="true"></i><b>Weight</b></button>
+  <button class="nav-btn" onclick="switchTab('measure')" id="tab-measure" aria-label="Measure"><i class="ti ti-ruler-measure" aria-hidden="true"></i><b>Measure</b></button>
+  <button class="nav-btn" onclick="switchTab('progress')" id="tab-progress" aria-label="Progress"><i class="ti ti-chart-line" aria-hidden="true"></i><b>Progress</b></button>
+  <button class="nav-btn" onclick="switchTab('settings')" id="tab-settings" aria-label="Settings"><i class="ti ti-settings" aria-hidden="true"></i><b>Settings</b></button>
 </nav>
 
 <div class="tab active" id="pane-workout" role="tabpanel">
@@ -593,6 +733,7 @@ button,select,input{touch-action:manipulation}
     <button class="seg-b" id="seg-all" onclick="setProgView('all')" role="tab">All time</button>
   </div>
   <div id="progScope"></div>
+  <div class="card" id="coachCard"><div id="coachBody"></div></div>
   <div class="card" id="calCard">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <button class="cal-nav" onclick="calMove(-1)" aria-label="Previous month"><i class="ti ti-chevron-left"></i></button>
@@ -604,7 +745,12 @@ button,select,input{touch-action:manipulation}
     <div class="cal-key"><span><i class="k-done"></i>complete</span><span><i class="k-part"></i>partly logged</span><span><i class="k-rest"></i>rest</span><span class="cal-key-hint">tap a day for its exercises</span></div>
     <div id="calDetail" style="margin-top:12px"></div>
   </div>
-  <!-- demoted out of the dashboard: these are data chores, not progress -->
+</div>
+
+<!-- Settings: the extras that aren't day-to-day training (moved out of Progress 2026-12-01) -->
+<div class="tab" id="pane-settings" role="tabpanel">
+  <div class="morerow" onclick="toggleMore('moreGear')" role="button" tabindex="0"><i class="ti ti-barbell" aria-hidden="true"></i><span>Equipment</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
+  <div class="card morebox" id="moreGear"><div id="gearForm"></div></div>
   <div class="morerow" onclick="toggleMore('moreBackup')" role="button" tabindex="0"><i class="ti ti-database" aria-hidden="true"></i><span>Backup &amp; restore</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
   <div class="card morebox" id="moreBackup">
     <div style="font-size:13.5px;color:var(--text2);margin-bottom:10px">Save your progress to a file on your drive, or load it back later / on another browser.</div>
@@ -621,6 +767,11 @@ button,select,input{touch-action:manipulation}
   <div class="morerow" onclick="toggleMore('moreNotes')" role="button" tabindex="0"><i class="ti ti-notes" aria-hidden="true"></i><span>Notes</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
   <div class="card morebox" id="moreNotes">
     <textarea class="finput" id="progNotes" rows="4" placeholder="Goals, observations, PRs…" style="resize:none;width:100%" oninput="S.notes=this.value;save()"></textarea>
+  </div>
+  <div class="morerow" onclick="toggleMore('moreLayout')" role="button" tabindex="0"><i class="ti ti-layout-grid" aria-hidden="true"></i><span>Display</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
+  <div class="card morebox" id="moreLayout">
+    <label class="gear-check"><input type="checkbox" id="setWide" onchange="S.wideLayout=this.checked;save();applyLayout()">
+      <span>Wide layout — two columns on a big screen. Ignored on phones.</span></label>
   </div>
 </div>
 
@@ -777,7 +928,7 @@ const PLAN_LEGACY=[
 // to the block — counts MUST sum to exercises.length. Pure metadata: exercise
 // order and set keys are untouched. Days without `blocks` render as before.
 const BLOCK_COLORS={straight:'#1D9E75',superset:'#3B82F6',circuit:'#D6457E'};
-const PLAN=[
+const PLAN_V2=[
   {day:'Mon',name:'Push',focus:'Chest · Shoulders · Triceps',type:'strength',
    blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:2,kind:'straight'},
            {label:'Superset pair',note:'alternate A1/A2 · rest 45s',count:2,kind:'superset'},
@@ -867,12 +1018,96 @@ const PLAN=[
     {name:'Lying hip raise',meta:'Bodyweight',sets:3,reps:'12–15',anim:'hipraise',rest:'45s',tip:'Curl hips up, lower slow — lower abs'},
     {name:'Push-up to side plank',meta:'Bodyweight',sets:3,reps:'8 each side',anim:'sideplank',rest:'60s',tip:'Rotate tall, hips high — obliques & stability'},
   ]},
-  {day:'Sun',name:'Rest',focus:'Full rest or light walk',type:'rest',exercises:[]}
+  {day:'Sun',name:'Rest',focus:'Full rest or light walk',type:'rest',exercises:[]},
+  // ── OPTIONAL REST-DAY SESSIONS (2026-12-01) ────────────────────────────────
+  // APPENDED at indices 7+, never inserted: S.dayPlan stores an INDEX, so adding
+  // to the end is the only safe way to extend a shipped plan version.
+  // Opt-in only, and picked by what you train TOMORROW so they can't blunt it.
+  // `light:true` keeps them out of the Coach's progression history — a session
+  // you were told to take easy must never read as a regression.
+  // Deliberately NO legs in either: the user finds legs hardest to recover from.
+  {day:'—',name:'Light · Core',focus:'Core · mobility · easy rope',type:'light',light:true,
+   blocks:[{label:'Easy — stop at ease 6',note:'2 sets each · rest 45s · never to failure',count:5,kind:'straight'}],
+   exercises:[
+    {name:'Hollow body hold',meta:'Bodyweight',sets:2,reps:'20–30s',anim:'hollow',rest:'45s',tip:'Press the lower back flat — stop before it arches'},
+    {name:'Plank hold',meta:'Bodyweight',sets:2,reps:'30–45s',anim:'plank',rest:'45s',tip:'Squeeze everything, breathe normally'},
+    {name:'Glute bridge',meta:'Bodyweight',sets:2,reps:'15–20',anim:'bridge',rest:'45s',tip:'Blood flow, not burn — stop well short'},
+    {name:'Superman hold',meta:'Bodyweight',sets:2,reps:'12',anim:'superman',rest:'45s',tip:'Low back and glutes, 2s at the top'},
+    {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'45s rounds',anim:'jumprope',rest:'60s',tip:'Conversational pace — circulation, not conditioning',alts:[
+      {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'60s',tip:'No rope — steady, not sprinting'}]},
+  ]},
+  {day:'—',name:'Light · Back',focus:'Back · rear delts · grip · core',type:'light',light:true,
+   blocks:[{label:'Easy — stop at ease 6',note:'2 sets each · rest 45s · never to failure',count:6,kind:'straight'}],
+   exercises:[
+    {name:'Single-arm row',meta:'Dumbbell + bench',sets:2,reps:'12–15 each',anim:'row',rest:'45s',tip:'About half your usual weight — move blood, do not chase reps'},
+    {name:'Rear delt fly',meta:'Dumbbells',sets:2,reps:'15',anim:'rearfly',rest:'45s',tip:'Very light — posture work'},
+    {name:'Superman hold',meta:'Bodyweight',sets:2,reps:'12',anim:'superman',rest:'45s',tip:'2s at the top'},
+    {name:'Hollow body hold',meta:'Bodyweight',sets:2,reps:'20–30s',anim:'hollow',rest:'45s',tip:'Press the lower back flat'},
+    {name:'Hand gripper squeeze',meta:'Hand gripper',sets:2,reps:'20 each hand',anim:'gripper',rest:'45s',tip:'Easy pace — grip recovers fast, but not instantly'},
+    {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'45s rounds',anim:'jumprope',rest:'60s',tip:'Conversational pace',alts:[
+      {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'60s',tip:'No rope — steady, not sprinting'}]},
+  ]},
 ];
+// ── PLAN v3 (cutover 2026-12-07) — LEG REDISTRIBUTION ───────────────────────
+// Legs were the user's weakest area yet trained ONCE a week, with seven moves in
+// one session so the last three were done exhausted. They didn't want more
+// volume. So this moves work rather than adding it: Wednesday keeps the heavy
+// four, Saturday picks up single-leg RDL and step-ups beside the swings it
+// already had. Same weekly leg sets (28 → 25), two exposures instead of one,
+// every set fresher. Core also moves ahead of the conditioning (it used to be
+// done after burpees and rope — the most fatigued slot in the week); burpees go,
+// since rope plus swings already cover conditioning.
+// v3 differs from v2 only on Wed and Sat, so it is DERIVED — never re-type a
+// plan version, and never edit a shipped one.
+const WED_V3={day:'Wed',name:'Legs',focus:'Quads · Hamstrings · Glutes · Calves',type:'strength',
+  blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
+          {label:'Finisher',note:'finish all sets · rest 45s',count:1,kind:'straight'}],
+  exercises:[
+   {name:'Kettlebell goblet squat',meta:'Kettlebell',sets:4,reps:'10–15',anim:'kbgoblet',rest:'90s',tip:'Bell at chest, sit back deep',alts:[
+     {name:'Reverse lunge',meta:'Bodyweight',sets:4,reps:'12 each leg',anim:'lunge',rest:'90s',tip:'No equipment — step back, front knee to 90°'},
+     {name:'Jump squat',meta:'Bodyweight',sets:4,reps:'15',anim:'jumpsquat',rest:'90s',tip:'No equipment — explode up, land soft'}]},
+   {name:'Romanian deadlift',meta:'Dumbbells',sets:4,reps:'10–12',anim:'rdl',rest:'90s',tip:'Hinge until hamstring stretch',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:4,reps:'15–20',anim:'bridge',rest:'90s',tip:'No equipment — drive hips up, squeeze hamstrings & glutes'}]},
+   {name:'Bulgarian split squat',meta:'Dumbbells + bench',sets:3,reps:'10 each leg',anim:'splitsq',rest:'90s',tip:'Rear foot on the bench, torso tall — your best leg builder',alts:[
+     {name:'Split squat',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'splitsqbw',rest:'90s',tip:'No equipment — long stance, back knee to the floor'}]},
+   {name:'Calf raises',meta:'Bodyweight / DB',sets:4,reps:'20–25',anim:'calf',rest:'45s',tip:'Full range, pause top & bottom'},
+  ]};
+const SAT_V3={day:'Sat',name:'Legs & Core',focus:'Second leg day · Abs · Rope',type:'cardio',
+  blocks:[{label:'Legs — straight sets',note:'finish all sets · rest 75s',count:3,kind:'straight'},
+          {label:'Core — straight sets',note:'finish all sets · rest 45s',count:4,kind:'straight'},
+          {label:'Rope finisher',note:'3 × 60s · rest 45s',count:1,kind:'straight'}],
+  exercises:[
+   {name:'Single-leg RDL',meta:'Dumbbell',sets:3,reps:'10 each side',anim:'slrdl',rest:'75s',tip:'Fresh today — hinge, square hips, feel the hamstring',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:3,reps:'15–20',anim:'bridge',rest:'75s',tip:'No equipment — drive hips up, squeeze hamstrings & glutes'}]},
+   {name:'Dumbbell step-up',meta:'Dumbbells + bench',sets:3,reps:'10 each leg',anim:'stepup',rest:'75s',tip:'Step onto the bench, drive through the heel',alts:[
+     {name:'Reverse lunge',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'lunge',rest:'75s',tip:'No equipment — step back, front knee to 90°'}]},
+   {name:'Kettlebell swing',meta:'Kettlebell',sets:4,reps:'15–20',anim:'kbswing',rest:'75s',tip:'Snap the hips — it is a hinge, not a squat',alts:[
+     {name:'Jump squat',meta:'Bodyweight',sets:4,reps:'15',anim:'jumpsquat',rest:'75s',tip:'No equipment — explode up, land soft'}]},
+   {name:'Russian twist',meta:'Kettlebell / DB',sets:3,reps:'20 total',anim:'twist',rest:'45s',tip:'Hold the bell at your chest, rotate fully'},
+   {name:'Plank hold',meta:'Bodyweight',sets:3,reps:'30–60s',anim:'plank',rest:'45s',tip:'Squeeze everything, breathe'},
+   {name:'Lying hip raise',meta:'Bodyweight',sets:3,reps:'12–15',anim:'hipraise',rest:'45s',tip:'Curl hips up, lower slow — lower abs'},
+   {name:'Push-up to side plank',meta:'Bodyweight',sets:3,reps:'8 each side',anim:'sideplank',rest:'45s',tip:'Rotate tall, hips high — obliques & stability'},
+   // 5 rounds → 3: the swings and the leg block now carry the conditioning, and
+   // this keeps Saturday from becoming the longest day of the week.
+   {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Wrists spin the rope, stay on the balls of your feet',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast, hips low'}]},
+  ]};
+const PLAN_CUTOVER_V3='2026-12-07';   // next Monday: this week finishes on v2
+const PLAN=PLAN_V2.map((d,i)=>i===2?WED_V3:(i===5?SAT_V3:d));
+const LIGHT_CORE=PLAN.findIndex(p=>p.name==='Light · Core');
+const LIGHT_BACK=PLAN.findIndex(p=>p.name==='Light · Back');
+// A light day must never pre-fatigue what you train next. Before a pushing day,
+// back work is the safe pick — opposite pattern, and last trained days ago.
+// Before anything else, keep it to core and mobility.
+function lightPickFor(ymd){
+  const nxt=planFor(addDaysYmd(ymd,1));
+  return (nxt&&nxt.name==='Push')?LIGHT_BACK:LIGHT_CORE;
+}
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let S={currentDay:0,sets:{},dayDone:{},weights:[],notes:''};
-function save(){localStorage.setItem('fittrack_v3',JSON.stringify(S))}
+// coachBust(): logging a set changes every recommendation, so drop the cached map.
+function save(){if(typeof coachBust==='function')coachBust();localStorage.setItem('fittrack_v3',JSON.stringify(S))}
 function load(){try{const d=localStorage.getItem('fittrack_v3');if(d)S=JSON.parse(d)}catch(e){}}
 
 // One-time migration: data logged before per-week dating used un-dated keys
@@ -908,6 +1143,12 @@ function switchTab(name){
   if(name==='weight')renderWeight();
   if(name==='progress')renderProgress();
   if(name==='measure')renderMeasure();
+  if(name==='settings')renderSettings();
+}
+function renderSettings(){
+  renderGear();
+  const w=document.getElementById('setWide');if(w)w.checked=!!S.wideLayout;
+  const n=document.getElementById('progNotes');if(n&&n.value!==(S.notes||''))n.value=S.notes||'';
 }
 
 function setDay(i){S.currentDay=i;save();renderWorkout()}
@@ -1001,14 +1242,27 @@ function sessPhaseTo(phase){
   save();
 }
 // Complete set → mark done and START THE REST COUNTDOWN IMMEDIATELY.
+// Also banks how long the set itself took ('secs'), which with 'rsecs' below
+// gives the Coach a real measure of pace. Phase timers use absolute timestamps,
+// so these stay honest even when the phone throttles a backgrounded tab.
 function sessComplete(){
   const s=sess();if(!s)return;
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   S.sets[K(s.di,e.ei,e.s,'done')]=true;
+  S.sets[K(s.di,e.ei,e.s,'secs')]=Math.round(sessPhaseMs()/1000);
   sessPhaseTo('rest');renderWorkout();
+}
+// Leaving the rest phase is the ONE place actual rest can be measured. Normally
+// sessTick auto-advances at the prescribed time, but a locked screen throttles
+// the interval, so a real overrun shows up here.
+function sessRecordRest(){
+  const s=sess();if(!s||s.phase!=='rest')return;
+  const e=buildQueue(s.ymd)[s.qi];if(!e)return;
+  S.sets[K(s.di,e.ei,e.s,'rsecs')]=Math.round(sessPhaseMs()/1000);
 }
 function sessSkipRest(){
   const s=sess();if(!s)return;
+  sessRecordRest();
   const q=buildQueue(s.ymd);
   if(s.qi>=q.length-1){sessFinish();return}
   s.qi++;sessPhaseTo('set');renderWorkout();
@@ -1109,9 +1363,10 @@ function renderFocus(){
       ${nextUpHTML(q,s.qi,s.ymd)}
       <div class="fs-log">
         <p class="fs-logh">Log ${ex.name} · set ${e.s+1}</p>
+        ${coachNoteHTML(ex)}
         <div class="fs-fields">
           <label class="fs-f"><span>Reps</span><input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="${(ex.reps||'').replace(/[^0-9–-]/g,'')||'—'}" value="${S.sets[K(s.di,e.ei,e.s,'reps')]??''}" onchange="setV(${s.di},${e.ei},${e.s},'reps',this.value)"></label>
-          <label class="fs-f"><span>Weight kg</span>${weightCell(isBody,S.sets[K(s.di,e.ei,e.s,'weight')],`setV(${s.di},${e.ei},${e.s},'weight',this.value)`)}</label>
+          <label class="fs-f"><span>${weightLabel(ex)}</span>${weightCell(ex,S.sets[K(s.di,e.ei,e.s,'weight')],`setV(${s.di},${e.ei},${e.s},'weight',this.value)`)}</label>
         </div>
         ${easeSegsHTML(S.sets[K(s.di,e.ei,e.s,'ease')],`easePick(this,${s.di},${e.ei},${e.s})`,'fs-ease')}
       </div>
@@ -1132,7 +1387,9 @@ function renderWorkout(){
   // compact letter chips, rendered inside the hero (below the name) — the old
   // #dayPills container is left empty and hidden
   document.getElementById('dayPills').innerHTML='';
-  const dayChips=`<div class="daychips">`+PLAN.map((d,j)=>{
+  // slice(0,7): PLAN gained light-day entries at index 7+, and these chips are
+  // the days of the WEEK. Any loop over PLAN that means "weekdays" needs this.
+  const dayChips=`<div class="daychips">`+PLAN.slice(0,7).map((d,j)=>{
     const pj=planFor(weekDateFor(j));
     return`<b class="${j===i?'active':''}${S.dayDone[DK(j)]?' done':''}${pj.type==='rest'?' restday':''}" onclick="setDay(${j})" title="${d.day} · ${pj.name}" role="button" tabindex="0">${d.day[0]}</b>`;
   }).join('')+`</div>`;
@@ -1154,12 +1411,14 @@ function renderWorkout(){
         <button class="hero-edit" id="heroEdit" onclick="toggleHeroPlan()" title="Change today's workout" aria-label="Change today's workout"><i class="ti ti-pencil" aria-hidden="true"></i></button>
       </div>
       ${planRow}${dayChips}${extra.bar||''}
+      ${D.light?`<div class="light-note"><i class="ti ti-feather" aria-hidden="true"></i><div><b>Easy day.</b> Stop every set at ease 6 with reps left over. This is for momentum, not progress — it is left out of your Coach history so it can't drag your real loads down.</div></div>`:''}
     </div>`;
 
   const pane=document.getElementById('workoutPane');
   const allEx=dayAllEx(ymd);
   if(D.type==='rest'&&!allEx.length){
-    pane.innerHTML=heroHead({})+`<div class="rest-view"><i class="ti ti-zzz rest-icon"></i><h3>Rest — ${D.focus}</h3><p style="font-size:13px">Light walking, stretching, or foam rolling. Tap the pencil above to train instead.</p></div>`+addExSelectHTML(ymd,'w');
+    pane.innerHTML=heroHead({})+`<div class="rest-view"><i class="ti ti-zzz rest-icon"></i><h3>Rest — ${D.focus}</h3><p style="font-size:13px">Light walking, stretching, or foam rolling. Tap the pencil above to train instead.</p></div>`
+      +feelingStrongHTML(ymd)+addExSelectHTML(ymd,'w');
     document.getElementById('progLabel').textContent='Rest day';
     const b=document.getElementById('doneBtn');b.textContent='Rest day';b.disabled=true;initFigures();return;
   }
@@ -1177,15 +1436,39 @@ function renderWorkout(){
     const curSub=baseEx.alts?((S.exSwap&&S.exSwap[baseEx.name]!=null)?S.exSwap[baseEx.name]:''):'';
     const open=S['open_'+i+'_'+ei];
     const isBody=isBodyweight(ex);
+    // ── Set rows (redesign 2026-12-01, mockup "option B") ───────────────────
+    // A row is PLAIN TEXT pre-filled from suggestFor(), not five input controls.
+    // Tick = log it as shown (one tap, the common case). Tap the text = open the
+    // row and change the numbers. Grey text means suggested-but-not-saved.
+    const sug=suggestFor(ex,i,ei);
     const sRows=Array.from({length:ex.sets},(_,s)=>{
       const dn=S.sets[K(i,ei,s,'done')]||false;
-      return`<div class="setrow">
-        <div class="sn">${s+1}</div>
-        <input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="${S.sets[K(i,ei,s,'reps')]??''}" onchange="setV(${i},${ei},${s},'reps',this.value)" aria-label="reps" title="reps">
-        ${weightCell(isBody,S.sets[K(i,ei,s,'weight')],`setV(${i},${ei},${s},'weight',this.value)`)}
-        ${easeChipHTML(S.sets[K(i,ei,s,'ease')])}
-        <div class="scheck${dn?' done':''}" id="ck_${ei}_${s}" onclick="toggleSet(${i},${ei},${s})" role="checkbox" aria-checked="${dn}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSet(${i},${ei},${s})">${dn?'✓':''}</div>
-      </div>${easeSegsHTML(S.sets[K(i,ei,s,'ease')],`easePick(this,${i},${ei},${s})`)}`;
+      const rw=S.sets[K(i,ei,s,'reps')], ww=S.sets[K(i,ei,s,'weight')], ee=S.sets[K(i,ei,s,'ease')];
+      const hasR=rw!==''&&rw!=null, hasW=ww!==''&&ww!=null;
+      const open=_openRow[`${i}_${ei}_${s}`];
+      if(open)return`<div class="brow open">
+          <div class="boh"><span>Set ${s+1}</span>
+            <button type="button" class="bdone" onclick="${dn?`toggleSetRow(${i},${ei},${s})`:`logSetRow(${i},${ei},${s})`}">${dn?'Close':'Log set'}</button></div>
+          <div class="bf">
+            <label><span>Reps</span><input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="${sug.reps??'—'}" value="${hasR?rw:''}" onchange="setV(${i},${ei},${s},'reps',this.value)"></label>
+            <!-- a <select> has no placeholder, so an unlogged row preselects the
+                 suggestion — matching the text the closed row showed. -->
+            <label><span>${weightLabel(ex)}</span>${weightCell(ex,hasW?ww:(sug.weight??''),`setV(${i},${ei},${s},'weight',this.value)`)}</label>
+          </div>
+          ${easeSegsHTML(ee,`easePick(this,${i},${ei},${s})`,'open')}
+        </div>`;
+      const shownR=hasR?rw:sug.reps, shownW=hasW?ww:sug.weight;
+      const ghost=!hasR&&!dn;
+      const kind=gearKind(ex);
+      const wTxt=kind==='gripper'?'':(shownW==null||shownW===''?(kind==='body'?'bodyweight':'')
+        :(isNaN(+shownW)?shownW:(kind==='body'?`+${shownW} kg`:`${shownW} kg`)));
+      const main=[shownR!=null&&shownR!==''?`${shownR} reps`:'—',wTxt].filter(Boolean).join(' · ');
+      return`<div class="brow${ghost?' ghost':''}${dn?' done':''}">
+          <span class="bn">${s+1}</span>
+          <button type="button" class="bv" onclick="toggleSetRow(${i},${ei},${s})" aria-label="Set ${s+1} — tap to change">
+            ${main}${ee!==''&&ee!=null?`<em> · ease ${ee}</em>`:(ghost?`<em> · ${sug.why||'suggested'}</em>`:'')}</button>
+          <div class="scheck${dn?' done':''}" id="ck_${ei}_${s}" onclick="tickSet(${i},${ei},${s})" role="checkbox" aria-checked="${dn}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')tickSet(${i},${ei},${s})">${dn?'✓':''}</div>
+        </div>`;
     }).join('');
     const ytQ=encodeURIComponent(ex.name+' exercise form tutorial');
     // how many of this exercise's sets are logged — visible without expanding
@@ -1197,7 +1480,7 @@ function renderWorkout(){
         <div class="ex-anims">${getAnimHTML(ex.anim)}</div>
         <div class="ex-info">
           <div class="ex-name">${tag?`<span class="ex-tag">${tag}</span> `:''}${ex.name}${ei>=EXB?' <span class="cd-tag">added</span>':''}</div>
-          <div class="ex-meta">${ex.meta} · ${ex.sets}×${ex.reps}</div>
+          <div class="ex-meta">${ex.meta} · ${ex.sets}×${ex.reps}${coachChipHTML(ex)}</div>
           <div class="ex-tip">${ex.tip}</div>
         </div>
         <div class="ex-prog" aria-label="${exDone} of ${ex.sets} sets logged">
@@ -1208,13 +1491,20 @@ function renderWorkout(){
         <div class="ex-chev${open?' open':''}" aria-hidden="true"><i class="ti ti-chevron-down"></i></div>
       </div>
       <div class="exbody${open?' open':''}" id="exbody_${ei}">
-        ${baseEx.alts?`<div class="ex-swaprow"><span class="ex-swaplbl"><i class="ti ti-replace" aria-hidden="true"></i> No equipment? Swap exercise</span><select class="cd-plan ex-swapsel" onchange="setExSwap(${i},${ei},this.value)" aria-label="Substitute ${baseEx.name}"><option value=""${curSub===''?' selected':''}>${baseEx.name} (original)</option>${baseEx.alts.map((a,ai)=>`<option value="${ai}"${curSub===ai?' selected':''}>${a.name}</option>`).join('')}</select></div>`:''}
-        <a class="yt-btn" href="https://www.youtube.com/results?search_query=${ytQ}" target="_blank" rel="noopener">
-          <i class="ti ti-brand-youtube" style="color:#ff0000;font-size:14px" aria-hidden="true"></i> Watch demo on YouTube
-        </a>
-        ${exStepsHTML(ex)}
-        <div class="sets-hd"><span></span><span>Reps</span><span>Weight (kg)</span><span></span></div>
+        ${coachNoteHTML(ex)}
         ${sRows}
+        <!-- demo, steps and the swap picker are reference material: you need them
+             when learning a movement, not on set 3. One fold instead of 3 rows. -->
+        <details class="howfold">
+          <summary class="howfold-s"><i class="ti ti-help-circle" aria-hidden="true"></i> How &amp; demo${baseEx.alts?' · swap':''}<i class="ti ti-chevron-down hf-chev" aria-hidden="true"></i></summary>
+          <div class="howfold-b">
+            ${baseEx.alts?`<div class="ex-swaprow"><span class="ex-swaplbl"><i class="ti ti-replace" aria-hidden="true"></i> No equipment? Swap exercise</span><select class="cd-plan ex-swapsel" onchange="setExSwap(${i},${ei},this.value)" aria-label="Substitute ${baseEx.name}"><option value=""${curSub===''?' selected':''}>${baseEx.name} (original)</option>${baseEx.alts.map((a,ai)=>`<option value="${ai}"${curSub===ai?' selected':''}>${a.name}</option>`).join('')}</select></div>`:''}
+            <a class="yt-btn" href="https://www.youtube.com/results?search_query=${ytQ}" target="_blank" rel="noopener">
+              <i class="ti ti-brand-youtube" style="color:#ff0000;font-size:14px" aria-hidden="true"></i> Watch demo on YouTube
+            </a>
+            ${exStepsHTML(ex)}
+          </div>
+        </details>
         <div class="rest-hint"><i class="ti ti-clock" style="font-size:12px" aria-hidden="true"></i> Rest ${ex.rest} between sets</div>
       </div>
     </div>`;
@@ -1243,7 +1533,7 @@ function renderWorkout(){
   const startBar=q0.length?`<button class="startw${qDone&&qDone<q0.length?' resume':''}" onclick="sessStart()">
       <i class="ti ti-player-play" aria-hidden="true"></i>
       <span>${qDone===0?'Start workout':qDone>=q0.length?'Redo workout':'Resume workout'}</span>
-      <span class="startw-sub">${q0.length-qDone} of ${q0.length} sets left</span>
+      <span class="startw-sub">${q0.length-qDone} of ${q0.length} sets · ~${estimateMinutes(ymd)} min</span>
     </button>`:'';
   const heroBar=`<div class="hero-bar"><div class="bar"><i style="width:${pct}%"></i></div><span class="barn">${done}/${total}</span></div>`;
   const hero=heroHead({bar:heroBar});
@@ -1296,7 +1586,8 @@ function addExSelectHTML(ymd,src){
   const present=new Set(dayAllEx(ymd).map(([e])=>e.name));
   let opts=`<option value="" selected>Choose an exercise…</option>`;
   planListFor(ymd).forEach((d,di)=>{
-    if(!d.exercises.length)return;
+    if(!d.exercises.length||d.light)return;   // light days reuse existing moves —
+                                              // listing them would just duplicate
     const os=d.exercises.map((e,ei)=>present.has(e.name)?'':`<option value="${di}:${ei}">${e.name}</option>`).join('');
     if(os)opts+=`<optgroup label="${d.name}">${os}</optgroup>`;
   });
@@ -1340,9 +1631,114 @@ function importData(input){
 function applyLayout(){document.querySelector('.shell').classList.toggle('wide',!!S.wideLayout)}
 function toggleLayout(){S.wideLayout=!S.wideLayout;save();applyLayout()}
 function setV(di,ei,si,f,v){S.sets[K(di,ei,si,f)]=v;save()}
-// Dropdown option lists for the set rows (reps is a free numeric input).
-// BW, 0, then every 1 kg from 2–20 (common dumbbell range), then 2.5-kg steps to 60.
-const WEIGHT_OPTS=(()=>{const a=['BW',0];for(let w=2;w<=20;w++)a.push(w);for(let w=22.5;w<=60;w+=2.5)a.push(w);return a})();
+// ── EQUIPMENT PROFILE ────────────────────────────────────────────────────────
+// Every weight the app offers is COMPUTED from this, never hard-coded. When the
+// user buys plates or collars they edit one screen and all the pickers correct
+// themselves. (Before 2026-12-01 this was a fixed 2–60 kg list, most of which
+// the user could not actually load.)
+const GEAR_DEF={dbHandle:2,bar:5,plates:{'5':4,'3':10,'2':6},kbs:[8],vest:15,collars:false,bands:[]};
+function ensureGear(){
+  S.gear=Object.assign({},GEAR_DEF,S.gear||{});
+  S.gear.plates=Object.assign({},GEAR_DEF.plates,S.gear.plates||{});
+  if(!Array.isArray(S.gear.kbs))S.gear.kbs=GEAR_DEF.kbs.slice();
+  if(!Array.isArray(S.gear.bands))S.gear.bands=[];
+}
+// Every plate total loadable on ONE end, where `copies` plates must be spent per
+// unit of that load: 2 for a single bar or dumbbell (one plate per end), 4 for a
+// MATCHED PAIR of dumbbells (both ends of both handles). This is why one pair of
+// each plate can't build an even pair — a pair needs four identical plates.
+function plateSums(copies){
+  const inv=Object.entries(S.gear.plates||{})
+    .map(([w,n])=>[+w,Math.floor((+n||0)/copies)])
+    .filter(p=>p[0]>0&&p[1]>0);
+  let sums=new Set([0]);
+  for(const [w,n] of inv){
+    const next=new Set();
+    for(const s of sums)for(let i=0;i<=n;i++)next.add(+(s+w*i).toFixed(2));
+    sums=next;
+  }
+  return [...sums].sort((a,b)=>a-b);
+}
+// Loadable totals for a bar / dumbbell: the base implement plus both ends.
+function loadable(base,copies){return plateSums(copies).map(s=>+(base+s*2).toFixed(2))}
+// Which kind of weight field an exercise needs, read off its equipment label.
+function gearKind(ex){
+  const m=(ex.meta||'').toLowerCase(), both=m+' '+(ex.name||'').toLowerCase();
+  if(/gripper/.test(both))return'gripper';
+  if(/band/.test(both))return'band';
+  if(/kettlebell/.test(m))return'kb';
+  if(/barbell|\bbar\b/.test(m))return'bar';
+  if(/body/.test(m))return'body';
+  if(/dumbbell|\bdbs?\b/.test(m))return'db';
+  return'other';
+}
+// One loaded implement, or a matched pair? Read the EQUIPMENT label's plural, not
+// the rep text. "8 each side" describes the body: a renegade row is "each side"
+// but still needs both dumbbells under you, while a pullover is "10–12" and needs
+// only one. So: `Dumbbells` → matched pair, `Dumbbell` → single.
+function isSingleImplement(ex){return /dumbbell(?!s)/.test((ex.meta||'').toLowerCase())}
+// null => we can't know the loadable set (backpack, water bottles): free input.
+function weightOptsFor(ex){
+  const k=gearKind(ex);
+  if(k==='kb')return (S.gear.kbs||[]).slice().sort((a,b)=>a-b);
+  if(k==='bar')return loadable(+S.gear.bar||0,2);
+  if(k==='db')return loadable(+S.gear.dbHandle||0,isSingleImplement(ex)?2:4);
+  return null;
+}
+// ── EQUIPMENT SCREEN ─────────────────────────────────────────────────────────
+function openGear(){
+  switchTab('progress');
+  const el=document.getElementById('moreGear');if(el)el.classList.add('on');
+  if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function gearSet(path,val){
+  ensureGear();
+  if(path.indexOf('plate:')===0)S.gear.plates[path.slice(6)]=Math.max(0,Math.round(+val||0));
+  else if(path==='kbs')S.gear.kbs=String(val).split(',').map(s=>+s.trim()).filter(n=>n>0).sort((a,b)=>a-b);
+  else if(path==='bands')S.gear.bands=String(val).split(',').map(s=>s.trim()).filter(Boolean);
+  else if(path==='collars')S.gear.collars=!!val;
+  else S.gear[path]=Math.max(0,+val||0);
+  save();renderGear();
+  // the pickers are built from this profile, so rebuild whatever is on screen
+  if(typeof renderWorkout==='function')try{renderWorkout()}catch(e){}
+}
+function gearRange(arr){
+  const a=(arr||[]).filter(v=>v>0);
+  if(!a.length)return'—';
+  return `${Math.min(...a)}–${Math.max(...a)} kg · ${a.length} steps`;
+}
+function renderGear(){
+  const box=document.getElementById('gearForm');if(!box)return;
+  ensureGear();const g=S.gear;
+  const num=(lbl,path,val,hint)=>`<label class="cd-field"><span>${lbl}</span>
+    <input class="finput" type="number" inputmode="decimal" step="0.5" min="0" value="${val}" onchange="gearSet('${path}',this.value)">
+    ${hint?`<em class="gear-hint">${hint}</em>`:''}</label>`;
+  box.innerHTML=`
+    <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px">What you own. Every weight the app offers you is worked out from this — update it when you buy something and all the dropdowns follow.</div>
+    <div class="gear-grid">
+      ${num('Dumbbell handle (each)','dbHandle',g.dbHandle,'bare handle, no plates')}
+      ${num('Barbell','bar',g.bar,'the bar on its own')}
+      ${num('5 kg plates','plate:5',g.plates['5']||0,'how many you own')}
+      ${num('3 kg plates','plate:3',g.plates['3']||0,'how many you own')}
+      ${num('2 kg plates','plate:2',g.plates['2']||0,'how many you own')}
+      ${num('Weighted vest (max)','vest',g.vest,'0 if you have none')}
+    </div>
+    <label class="cd-field" style="margin-top:10px"><span>Kettlebells</span>
+      <input class="finput" value="${(g.kbs||[]).join(', ')}" onchange="gearSet('kbs',this.value)" placeholder="8, 12">
+      <em class="gear-hint">weights in kg, comma separated</em></label>
+    <label class="cd-field" style="margin-top:10px"><span>Resistance bands</span>
+      <input class="finput" value="${(g.bands||[]).join(', ')}" onchange="gearSet('bands',this.value)" placeholder="red, green, thick black">
+      <em class="gear-hint">name them however you can tell them apart — the app only needs them to be consistent, not labelled in kg</em></label>
+    <label class="gear-check"><input type="checkbox" ${g.collars?'checked':''} onchange="gearSet('collars',this.checked)">
+      <span>I have collars that lock the plates onto the bar</span></label>
+    ${g.collars?'':`<div class="gear-warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <div><b>No collars — don't load the bar over yourself.</b> Without something locking the plates on, a tilt lets one side slide off. Bench press, overhead press and back squats are unsafe. Rows and deadlifts, where the bar stays level and low, are fine.</div></div>`}
+    <div class="gear-out">
+      <div><span>Dumbbells, matched pair</span><b>${gearRange(loadable(+g.dbHandle||0,4))}</b><em>each hand, same weight</em></div>
+      <div><span>One dumbbell</span><b>${gearRange(loadable(+g.dbHandle||0,2))}</b><em>single-arm work, if the handle takes it</em></div>
+      <div><span>Barbell</span><b>${gearRange(loadable(+g.bar||0,2))}</b><em>if the sleeves take it</em></div>
+    </div>`;
+}
 // Ease 0–10 as tap segments (replaced the dropdown): fill colors by meaning band.
 const EASE_BANDS=[[0,2,'brutal','#E24B4A'],[3,4,'hard','#F59E0B'],[5,6,'solid','#8A8A85'],[7,8,'comfortable','#0F6E56'],[9,10,'effortless','#1D9E75']];
 function easeBand(v){for(const b of EASE_BANDS)if(v>=b[0]&&v<=b[1])return b;return EASE_BANDS[2]}
@@ -1405,16 +1801,33 @@ function selOpts(vals,cur){
   return html;
 }
 function isBodyweight(ex){return/body/.test((ex.meta||'').toLowerCase())}
-// Weight cell. Bodyweight moves get an "add weight" button (manual number input on
-// click) instead of the dumbbell dropdown; non-bodyweight moves get the dropdown.
+// Weight cell, driven by gearKind(ex):
+//   gripper — no field at all. One fixed resistance, so reps + ease ARE the load.
+//   band    — pick a named band; absolute resistance is unknown and doesn't matter,
+//             what matters is "red @ 12 @ ease 6" being comparable week to week.
+//   body    — BW, tappable to add vest / held load.
+//   db/bar/kb — only weights the user's own plates can actually build.
+//   other   — free numeric input (backpack, water bottles: unknowable).
 // `setter` is the JS to run on change, e.g. "setV(0,1,2,'weight',this.value)".
-function weightCell(body,cur,setter){
+function weightLabel(ex){const k=gearKind(ex);
+  return k==='band'?'Band':k==='gripper'?'Load':k==='body'?'Added kg':'Weight kg'}
+function weightCell(ex,cur,setter){
   cur=cur==null?'':String(cur);
-  if(body){
-    if(cur===''||cur==='BW')return`<button type="button" class="bw-add" data-setter="${encodeURIComponent(setter)}" onclick="bwAddWeight(this)" title="Bodyweight — tap to add extra load (vest, plate, dumbbell)">BW <i class="ti ti-plus" aria-hidden="true"></i></button>`;
+  const k=gearKind(ex);
+  if(k==='gripper')return`<span class="sn-na" title="This gripper has one fixed resistance — progress shows up as more reps at a lower ease">—</span>`;
+  if(k==='band'){
+    const bands=(S.gear.bands||[]).filter(Boolean);
+    if(!bands.length)return`<button type="button" class="bw-add" onclick="openGear()" title="Name your bands under Equipment, then pick one here">Band…</button>`;
+    return`<select class="sinput" onchange="${setter}" aria-label="band" title="which band">${selOpts(bands,cur)}</select>`;
+  }
+  if(k==='body'){
+    const vest=+S.gear.vest||0;
+    if(cur===''||cur==='BW')return`<button type="button" class="bw-add" data-setter="${encodeURIComponent(setter)}" onclick="bwAddWeight(this)" title="Bodyweight — tap to add vest or held load${vest?` (vest goes to ${vest} kg)`:''}">BW <i class="ti ti-plus" aria-hidden="true"></i></button>`;
     return`<input class="sinput bw-input" type="number" inputmode="decimal" step="0.5" min="0" placeholder="+kg" value="${cur}" onchange="${setter}" title="Added weight (kg) — clear to go back to bodyweight">`;
   }
-  return`<select class="sinput" onchange="${setter}" aria-label="kg" title="weight (kg)">${selOpts(WEIGHT_OPTS,cur)}</select>`;
+  const opts=weightOptsFor(ex);
+  if(!opts||!opts.length)return`<input class="sinput" type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="${cur}" onchange="${setter}" title="weight (kg)">`;
+  return`<select class="sinput" onchange="${setter}" aria-label="kg" title="weight (kg)">${selOpts(opts,cur)}</select>`;
 }
 function bwAddWeight(btn){
   const inp=document.createElement('input');
@@ -1422,6 +1835,32 @@ function bwAddWeight(btn){
   inp.setAttribute('onchange',decodeURIComponent(btn.dataset.setter));
   btn.replaceWith(inp);inp.focus();
 }
+// Which set rows are expanded into inputs. Deliberately NOT persisted — a row
+// should be open only for as long as you're editing it.
+const _openRow={};
+function toggleSetRow(di,ei,si){
+  const k=`${di}_${ei}_${si}`;
+  if(_openRow[k])delete _openRow[k];else _openRow[k]=true;
+  renderWorkout();
+}
+// The one-tap path: ticking a row that has no logged numbers COMMITS whatever the
+// row was showing (the suggestion). Untick clears done but keeps the numbers, so
+// a mis-tap doesn't lose a real set. Ease stays optional — the Coach says so.
+function tickSet(di,ei,si){
+  const kd=K(di,ei,si,'done');
+  if(!S.sets[kd]){
+    const ymd=weekDateFor(di), ex=exEff(dayAllEx(ymd)[ei]?dayAllEx(ymd)[ei][0]:null);
+    if(ex){
+      const sug=suggestFor(ex,di,ei), kr=K(di,ei,si,'reps'), kw=K(di,ei,si,'weight');
+      if((S.sets[kr]===''||S.sets[kr]==null)&&sug.reps!=null)S.sets[kr]=sug.reps;
+      if((S.sets[kw]===''||S.sets[kw]==null)&&sug.weight!=null&&gearKind(ex)!=='gripper')S.sets[kw]=sug.weight;
+    }
+  }
+  S.sets[kd]=!S.sets[kd];save();renderWorkout();
+}
+// "Log set" in an open row: commit (filling anything untouched from the
+// suggestion), mark it done and collapse — so editing is still one button.
+function logSetRow(di,ei,si){delete _openRow[`${di}_${ei}_${si}`];tickSet(di,ei,si)}
 function toggleSet(di,ei,si){
   const k=K(di,ei,si,'done'); S.sets[k]=!S.sets[k]; save();
   const el=document.getElementById(`ck_${ei}_${si}`);
@@ -1455,6 +1894,69 @@ function refreshProgressUI(di,ei){
   if(n)n.innerHTML=d===ex.sets?'<i class="ti ti-check" aria-hidden="true"></i>':d+'/'+ex.sets;
 }
 function markDone(){S.dayDone[DK(S.currentDay)]=true;save();renderWorkout()}
+
+// ── ESTIMATED DURATION (2026-12-01) ─────────────────────────────────────────
+// Rest DOMINATES a session: 25 sets at 60–90s is 25–37 minutes of standing
+// still, far more than the lifting. So the estimate is built from the real set
+// queue, counting each set plus the rest that follows it.
+function setSecondsFor(ex){
+  const t=String(ex.reps||'');
+  if(/\d\s*s\b|sec/i.test(t)){                     // timed: "30–45s", "60s rounds"
+    const ns=(t.match(/\d+/g)||[]).map(Number);
+    return ns.length?ns[ns.length-1]:30;
+  }
+  const rg=repRange(ex.reps);
+  const reps=rg?rg[1]:10;
+  const sides=/each/i.test(t)?2:1;                 // "10 each side" is two sets' work
+  return Math.round(reps*3*sides);                 // ~3s per controlled rep
+}
+// Minutes. Uses logged times where they exist so the number sharpens with use.
+function estimateMinutes(ymd){
+  let q;try{q=buildQueue(ymd)}catch(e){return 0}
+  if(!q||!q.length)return 0;
+  const all=dayAllEx(ymd);
+  let sec=0;
+  q.forEach((e,i)=>{
+    const pair=all.find(([,ei])=>ei===e.ei);
+    const ex=pair?exEff(pair[0]):null;
+    sec+=ex?setSecondsFor(ex):30;
+    if(i<q.length-1)sec+=e.rest||60;
+  });
+  return Math.max(1,Math.round(sec/60));
+}
+// Same sum for a plan that is NOT the active one yet (the rest-day offer card,
+// which must show a duration before you commit to it). Light days are all
+// straight sets, so a flat sum matches what buildQueue would produce.
+function estimateMinutesForPlan(p){
+  if(!p||!p.exercises||!p.exercises.length)return 0;
+  let sec=0,lastRest=60;
+  p.exercises.forEach(ex=>{
+    const r=parseInt(ex.rest)||60;
+    for(let s=0;s<ex.sets;s++){sec+=setSecondsFor(ex)+r}
+    lastRest=r;
+  });
+  return Math.max(1,Math.round((sec-lastRest)/60));   // no rest after the final set
+}
+// ── "Feeling strong?" — optional rest-day session (2026-12-01) ───────────────
+// The user loses momentum on full rest days. This offers a short, capped session
+// chosen so it cannot blunt tomorrow's real workout, and it is always opt-in.
+function feelingStrongHTML(ymd){
+  const idx=lightPickFor(ymd), lp=PLAN[idx];
+  if(!lp)return'';
+  const tom=planFor(addDaysYmd(ymd,1));
+  const why=lp.name==='Light · Back'
+    ? `Tomorrow is ${tom.name} — pressing. Pulling is the opposite pattern, so this leaves it untouched.`
+    : `Tomorrow is ${tom?tom.name:'training'}. Core and easy rope only, so nothing you need tomorrow is pre-fatigued.`;
+  return `<div class="fs-offer">
+    <div class="fs-offer-h"><i class="ti ti-flame" aria-hidden="true"></i><span>Feeling strong?</span></div>
+    <p class="fs-offer-n">${lp.name.replace('Light · ','')} — ${lp.focus}</p>
+    <p class="fs-offer-w">${why} Everything is capped at <b>ease 6</b>, two sets, no legs — it won't count toward your progression.</p>
+    <button class="startw" onclick="startLightDay('${ymd}')"><i class="ti ti-player-play" aria-hidden="true"></i> Start ${lp.name.toLowerCase()}<span class="startw-sub">~${estimateMinutesForPlan(lp)} min</span></button>
+  </div>`;
+}
+function startLightDay(ymd){
+  S.dayPlan=S.dayPlan||{};S.dayPlan[ymd]=lightPickFor(ymd);save();renderWorkout();
+}
 
 // ── WEIGHT ────────────────────────────────────────────────────────────────────
 let wChart=null;
@@ -1512,13 +2014,381 @@ function renderWeight(){
   }).join('');
 }
 
+// ── COACH: progressive-overload recommendations from the logged history ──────
+// Automates the rule the user was given by hand: hit the top of the rep range at
+// ease ≥7 → add the smallest load your plates allow; short of the bottom of the
+// range, or ease ≤2 → take weight off; otherwise hold and chase reps. Fixed-
+// resistance kit (gripper, bands) and unloaded bodyweight have no weight to add,
+// so for those "progress" is reps and the advice says so.
+const SETKEY=/^(\d{4}-\d{2}-\d{2})_d(\d+)e(\d+)s(\d+)_(reps|weight|ease|done|secs|rsecs)$/;
+// ── REPS-FIRST PROGRESSION (user, 2026-12-01) ────────────────────────────────
+// Changing the load means unscrewing collars and swapping plates — a real
+// interruption. Reps cost nothing. Sets taken near failure grow muscle across a
+// broad rep range, so staying lighter and adding reps is nearly free progress
+// UNTIL the set gets long. So: add reps by default, change plates only when
+//   (a) reps have run out of useful room (repCeiling), or
+//   (b) the next plate is a SMALL relative jump, so it barely disrupts anything.
+// The user's own plate granularity decides (b): +2 kg on a 6 kg dumbbell is +33%
+// and wrecks the set; the same +2 kg at 24 kg is +8% and is basically free.
+const CHEAP_JUMP=0.10;   // ≤10% heavier counts as a cheap, worth-it plate change
+function repCeiling(ex){
+  const rg=repRange(ex.reps);if(!rg)return null;
+  const k=gearKind(ex);
+  if(k==='gripper'||k==='band')return null;        // nothing to load anyway
+  if(k==='body')return Math.max(rg[1]+10,25);      // vest on/off is the bigger faff
+  return Math.max(rg[1]+8,20);                     // loaded: ~20 reps, then plates
+}
+// '8–12' → [8,12]; '10 each side' → [10,10]; '60s rounds'/'30–60s' → null (timed).
+function repRange(reps){
+  const t=String(reps||'');
+  if(/\d\s*s\b|sec|min/i.test(t))return null;
+  const m=t.match(/(\d+)\s*[–—-]\s*(\d+)/);
+  if(m)return[+m[1],+m[2]];
+  const s=t.match(/(\d+)/);
+  return s?[+s[1],+s[1]]:null;
+}
+// Walk every logged set key and group it by exercise name and date.
+function collectHistory(){
+  const byEx={};
+  for(const k of Object.keys(S.sets||{})){
+    const m=k.match(SETKEY);if(!m)continue;
+    const ymd=addDaysYmd(m[1],+m[2]);
+    let plan;try{plan=planFor(ymd)}catch(e){continue}
+    // Light rest-day sessions are capped at ease 6 by design. Feeding them to the
+    // Coach would read as a regression and start cutting your real working loads.
+    if(plan&&plan.light)continue;
+    const ex=plan&&plan.exercises&&plan.exercises[+m[3]];
+    if(!ex)continue;                        // added/ad-hoc exercise (ei ≥ EXB)
+    const b=byEx[ex.name]||(byEx[ex.name]={ex,days:{}});
+    b.restSec=b.restSec||{};
+    b.ex=ex;                                 // keep the newest plan version's copy
+    const day=b.days[ymd]||(b.days[ymd]={});
+    (day[m[4]]||(day[m[4]]={}))[m[5]]=S.sets[k];
+  }
+  return byEx;
+}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+// One verdict for one exercise. Returns null when there is nothing logged.
+function coachFor(rec){
+  const ex=rec.ex, kind=gearKind(ex);
+  const logged=Object.keys(rec.days).sort()
+    .filter(y=>Object.values(rec.days[y]).some(s=>s.reps!==''&&s.reps!=null));
+  if(!logged.length)return null;
+  const last=logged[logged.length-1];
+  const sets=Object.values(rec.days[last]).filter(s=>s.reps!==''&&s.reps!=null);
+  const reps=sets.map(s=>+s.reps).filter(n=>!isNaN(n));
+  const eases=sets.map(s=>+s.ease).filter(n=>!isNaN(n));
+  const nums=sets.map(s=>s.weight).filter(w=>w!=null&&w!==''&&w!=='BW'&&!isNaN(+w)).map(Number);
+  const band=sets.map(s=>s.weight).find(w=>typeof w==='string'&&w!==''&&w!=='BW'&&isNaN(+w));
+  const topW=nums.length?Math.max(...nums):null;
+  const bestReps=reps.length?Math.max(...reps):null;
+  // WORST set, not the best. "Top of the rep range" has to mean every set, or one
+  // strong first set keeps adding weight you can't actually handle for a workout.
+  const minReps=reps.length?Math.min(...reps):null;
+  const avgEase=eases.length?+(eases.reduce((a,b)=>a+b,0)/eases.length).toFixed(1):null;
+  const range=repRange(ex.reps);
+  const stale=daysBetween(last,ymdLocal(new Date()));
+  // Sets you planned vs sets you actually logged — skipping is information.
+  const planned=ex.sets||reps.length, doneSets=reps.length, missed=Math.max(0,planned-doneSets);
+  // Did the reps fade across the session? Big fade = the load is near your limit.
+  const fade=(reps.length>1)?(reps[0]-reps[reps.length-1]):0;
+  // Trend across the previous sessions at this exercise — the "journey" part.
+  const prevDay=logged.length>1?logged[logged.length-2]:null;
+  const prevSets=prevDay?Object.values(rec.days[prevDay]).filter(s=>s.reps!==''&&s.reps!=null):[];
+  const prevW=prevSets.map(s=>+s.weight).filter(n=>!isNaN(n));
+  const prevTopW=prevW.length?Math.max(...prevW):null;
+  const prevReps=prevSets.map(s=>+s.reps).filter(n=>!isNaN(n));
+  const prevMin=prevReps.length?Math.min(...prevReps):null;
+  // Same load two sessions running and the reps went backwards = regression.
+  const regressed=(prevTopW!=null&&topW!=null&&prevTopW===topW&&prevMin!=null&&minReps!=null&&minReps<prevMin);
+  const today=ymdLocal(new Date()), live=(last===today&&missed>0);
+  // REST OVERRUN — a deliberately WEAK signal. Taking longer than prescribed can
+  // mean the set wrecked you, but with spinlock plates it just as easily means you
+  // were swapping weights, or the phone locked. So it only ever CORROBORATES ease
+  // and reps; it never drives a verdict on its own, and anything over 5 minutes is
+  // treated as an interruption and discarded.
+  const planRest=parseInt(ex.rest)||60;
+  const rests=Object.values(rec.days[last]).map(s=>+s.rsecs)
+    .filter(n=>!isNaN(n)&&n>0&&n<=300);
+  const medRest=rests.length?rests.slice().sort((a,b)=>a-b)[Math.floor(rests.length/2)]:null;
+  const restRatio=medRest!=null?+(medRest/planRest).toFixed(2):null;
+  const needsRest=(restRatio!=null&&restRatio>=1.4&&rests.length>=2);
+  // The LAST set logged (object keys "0","1","2" iterate in index order) — the live
+  // advice must read the same signal suggestFor() uses, or the note and the rows
+  // contradict each other ("keep 14 kg" above rows offering 16 kg).
+  const lastObj=sets[sets.length-1];
+  const lastEase=(lastObj&&lastObj.ease!==''&&lastObj.ease!=null)?+lastObj.ease:null;
+  const lastReps=reps.length?reps[reps.length-1]:null;
+  const canLoad=(kind==='db'||kind==='bar'||kind==='kb');   // NB: don't name this
+  const opts=canLoad?(weightOptsFor(ex)||[]):[];            // `loadable` — global fn
+  const nextUp=topW!=null?opts.find(v=>v>topW):null;
+  const nextDown=topW!=null?[...opts].reverse().find(v=>v<topW):null;
+
+  let verdict='hold', advice='', grow=null;   // grow: 'reps' | 'weight' when up
+  if(live){
+    // Mid-session: don't deliver a verdict for "next time" while today is still
+    // running — report where this session stands and autoregulate the sets left.
+    verdict=(avgEase!=null&&avgEase<=3)||(range&&minReps!=null&&minReps<range[0])?'down':'hold';
+    const leftTxt=`${doneSets} of ${planned} sets done`;
+    const tooLight=range&&lastEase!=null&&lastEase>=9&&lastReps!=null&&lastReps>=range[1]
+      &&canLoad&&nextUp!=null&&topW>0&&(nextUp-topW)/topW<=0.25;
+    if(tooLight){
+      verdict='up';
+      advice=`${leftTxt}. Last set was effortless at ${lastReps} reps — go to <b>${nextUp} kg</b> for the rest.`;
+    }else if(range&&minReps!=null&&minReps<range[0])
+      advice=`${leftTxt}. Reps already under ${range[0]} — ${canLoad&&nextDown!=null?`drop to <b>${nextDown} kg</b>`:'cut the weight or the reps'} for the rest.`;
+    else if(fade>=3)
+      advice=`${leftTxt}. Reps fading (${reps[0]}→${reps[reps.length-1]}) — hold ${topW!=null?topW+' kg':'this'} and take the full rest.`;
+    else if(avgEase!=null&&avgEase<=3)
+      advice=`${leftTxt} at ease ${avgEase} — heavy going. Finish at ${topW!=null?topW+' kg':'this load'}, don't add.`;
+    else
+      advice=`${leftTxt}${avgEase!=null?` at ease ${avgEase}`:''}. On track — keep ${topW!=null?topW+' kg':'this'} for the rest.`;
+  }else if(stale>=14){
+    verdict='stale';
+    advice=`Not logged for ${stale} days. Pick it back up at ${topW!=null?topW+' kg':'your last load'}${canLoad&&nextDown!=null?` (or ${nextDown} kg if it bites)`:''} before pushing.`;
+  }else if(avgEase==null||!range){
+    verdict='hold';
+    advice=range?'Log the ease slider so the app can tell you when to add weight.':'Timed or open-ended — add seconds or reps when it starts feeling easy.';
+  }else if(missed>=Math.max(2,Math.ceil(planned/2))){
+    // Half the sets or more went unlogged: the load is beating you, or the session
+    // was cut short. Either way, adding weight would be wrong.
+    verdict='down';
+    advice=`Only ${doneSets} of ${planned} sets logged. ${canLoad&&nextDown!=null&&topW>0&&(topW-nextDown)/topW<=0.3
+      ?`Try <b>${nextDown} kg</b> so you can finish all ${planned}.`
+      :`Finish all ${planned} sets at ${topW!=null?topW+' kg':'this load'} before changing anything.`}`;
+  }else if(missed>=1){
+    verdict='hold';
+    advice=`${doneSets} of ${planned} sets last time. Complete all ${planned} at ${topW!=null?topW+' kg':'this load'} before adding weight.`;
+  }else if(regressed){
+    verdict='hold';
+    advice=`Same ${topW} kg as last time but reps went ${prevMin}→${minReps}. Hold here until they come back up — recovery or sleep, not the programme.`;
+  }else if(avgEase>=7&&minReps>=range[1]){
+    verdict='up';
+    const earned=`All ${planned} sets at ${range[1]}+ reps, ease ${avgEase}`;
+    const ceil=repCeiling(ex), jump=(canLoad&&nextUp!=null&&topW>0)?(nextUp-topW)/topW:null;
+    const outOfReps=(ceil!=null&&minReps!=null&&minReps>=ceil);
+    const cheap=(jump!=null&&jump<=CHEAP_JUMP);
+    if(canLoad&&nextUp!=null&&needsRest&&!outOfReps){
+      // Earned the jump on reps and ease, but was buying it with extra recovery.
+      // Reps are the cheaper way forward until the rest settles back down.
+      grow='reps';
+      advice=`${earned} — but you took about ${medRest}s rest against ${planRest}s. Add a rep instead; go up in weight once the rest settles.`;
+    }else if(canLoad&&nextUp!=null&&(outOfReps||cheap)){
+      grow='weight';
+      advice=outOfReps
+        ?`${earned} — ${minReps} reps is as far as reps usefully go. Go to <b>${nextUp} kg</b> and restart at ${range[0]}.`
+        :`${earned}. <b>${nextUp} kg</b> is only +${Math.round(jump*100)}% — worth the plate change. Expect ${range[0]}–${range[0]+2} reps.`;
+    }else if(canLoad&&nextUp!=null){
+      // Plates exist but the jump is harsh — bank reps first; it grows you just as
+      // well and saves unscrewing collars for several sessions.
+      grow='reps';
+      advice=`${earned}. Next plate up is ${nextUp} kg (+${Math.round(jump*100)}%) — too big a step yet. Add a rep a session to ${ceil}, then jump.`;
+    }else if(canLoad){
+      grow='reps';
+      advice=`${earned}, but ${topW} kg is the heaviest your plates build for this. Keep adding reps, or slow the lowering to 3 s.`;
+    }else if(kind==='body'){
+      grow=(ceil!=null&&minReps!=null&&minReps>=ceil)?'weight':'reps';
+      advice=grow==='weight'
+        ?`${earned} — ${minReps} reps is plenty. Add vest load${S.gear.vest?` (up to ${S.gear.vest} kg)`:''} and restart at ${range[0]}.`
+        :`${earned}. Add a rep a session${S.gear.vest?` — the vest can wait until about ${ceil}`:''}.`;
+    }else{
+      grow='reps';
+      advice=`${earned}. Add reps${kind==='band'?' or move to a stiffer band':''} — there is no weight to add.`;
+    }
+  }else if(avgEase<=2||minReps<range[0]){
+    verdict='down';
+    const e=avgEase==null?'—':avgEase;
+    // Plate granularity can leave a brutal gap (a matched pair needs FOUR equal
+    // plates, so e.g. 6 kg → 2 kg is the only step down). Never advise a cut that
+    // big; cut volume instead and say why.
+    const bigDrop=canLoad&&nextDown!=null&&topW>0&&(topW-nextDown)/topW>0.3;
+    const got=`Down to ${minReps} reps at ease ${e}`;
+    advice=canLoad&&nextDown!=null&&!bigDrop
+      ?`${got}. Drop to <b>${nextDown} kg</b> and build back up through the range.`
+      :bigDrop
+        ?`${got}, but your next load down is ${nextDown} kg — too big a cut. Stay at ${topW} kg, drop to ${Math.max(1,doneSets-1)} sets and rest longer.`
+        :`${got}. Cut a set or rest longer until the reps come back.`;
+  }else{
+    verdict='hold';
+    const gap=range[1]-minReps;
+    advice=`${minReps===bestReps?`${minReps} reps`:`${minReps}–${bestReps} reps`} at ease ${avgEase}. Hold ${topW!=null?topW+' kg':'this'} and chase ${gap<=1?'one more rep':`${range[1]} on every set`} before adding load.`;
+    if(needsRest)advice+=` You were resting ~${medRest}s against ${planRest}s — take it, the reps need it.`;
+  }
+  return{name:ex.name,kind,verdict,advice,grow,last,topW,bestReps,minReps,avgEase,band,nextUp,nextDown,
+    ceil:repCeiling(ex),planned,doneSets,missed,fade,live,regressed,
+    medRest,planRest,restRatio,needsRest,sessions:logged.length,stale};
+}
+const COACH_META={up:['Add weight','ti-arrow-up-right','#1D9E75'],hold:['Hold','ti-equal','#8A8A85'],
+  down:['Back off','ti-arrow-down-right','#E24B4A'],stale:['Restart','ti-clock-pause','#F59E0B']};
+// Cached name → verdict map so the Workout tab can show the same advice beside
+// each exercise without recomputing the whole history per card. Invalidated on
+// every save() (see coachBust) because logging a set changes the answer.
+let _coachMap=null;
+function coachMap(){
+  if(_coachMap)return _coachMap;
+  _coachMap={};
+  const h=collectHistory();
+  for(const rec of Object.values(h)){const c=coachFor(rec);if(c)_coachMap[c.name]=c}
+  return _coachMap;
+}
+function coachBust(){_coachMap=null}
+// The numbers a set row is PRE-FILLED with. Ghost values: shown grey and written
+// to storage only when the user ticks the set, never silently saved.
+// Uses the Coach's target where there's history, else the plan's own prescription.
+function suggestFor(ex,di,ei){
+  // MID-SESSION: base the next set on the LAST set you actually logged today, not
+  // on the Coach — otherwise each tick re-reads history that now includes today and
+  // the suggestion creeps up a rep per tap. It also autoregulates: if that set came
+  // in under the range or felt brutal, the next one is offered lighter or shorter.
+  // It never goes UP mid-session; earning more load is next session's verdict.
+  if(di!=null&&ei!=null){
+    let lastSet=null;
+    for(let s=0;s<(ex.sets||0);s++){
+      const r=S.sets[K(di,ei,s,'reps')];
+      if(r!==''&&r!=null)lastSet={reps:+r,weight:S.sets[K(di,ei,s,'weight')],ease:S.sets[K(di,ei,s,'ease')]};
+    }
+    if(lastSet){
+      const rg=repRange(ex.reps);
+      let reps=lastSet.reps, why=null;
+      let weight=(lastSet.weight===''||lastSet.weight==null)?null:lastSet.weight;
+      const ease=(lastSet.ease===''||lastSet.ease==null)?null:+lastSet.ease;
+      const atTop=rg?reps>=rg[1]:false, under=rg?reps<rg[0]:false;
+      // Ease is a GRADED input, not just a panic switch at the bottom. 0-3 brutal,
+      // 4-6 about right (mirror), 7-8 comfortable, 9-10 you left reps in the tank.
+      if(under||(ease!=null&&ease<=3)){
+        // Stripping plates mid-workout is as disruptive as adding them, so a mild
+        // miss just shortens the next set. Only a real collapse (well under the
+        // range, or ease ≤1) is worth changing the load for.
+        const collapsed=(rg&&reps<rg[0]*0.7)||(ease!=null&&ease<=1);
+        const k2=gearKind(ex);
+        const opts=(k2==='db'||k2==='bar'||k2==='kb')?(weightOptsFor(ex)||[]):[];
+        const down=(weight!=null&&!isNaN(+weight))?[...opts].reverse().find(v=>v<+weight):null;
+        if(collapsed&&down!=null&&+weight>0&&(+weight-down)/+weight<=0.3){
+          weight=down;                                  // modest step down, and the
+          if(rg)reps=rg[0];                             // lighter load earns the range
+          why='eased off';
+        }else if(ease!=null&&ease<=3&&rg){
+          reps=Math.max(Math.ceil(rg[0]*0.6),reps-2);   // it was brutal: shorten it
+          why='eased off';
+        }
+        // A near miss at a workable ease isn't a failure — repeat it, don't punish.
+        // (7 of 8 reps at ease 5 used to suggest 5, which is far too conservative.)
+      }else if(ease!=null&&ease>=9&&atTop&&rg){
+        // Effortless at the top. Mid-workout a plate change is the most disruptive
+        // thing we can ask for, so only do it once reps have genuinely run out —
+        // or when the next plate is a cheap step. Otherwise just ask for more reps.
+        const ceil=repCeiling(ex), k3=gearKind(ex);
+        const opts3=(k3==='db'||k3==='bar'||k3==='kb')?(weightOptsFor(ex)||[]):[];
+        const up=(weight!=null&&!isNaN(+weight))?opts3.find(v=>v>+weight):null;
+        const jump=(up!=null&&+weight>0)?(up-+weight)/+weight:null;
+        if(up!=null&&((ceil!=null&&reps>=ceil)||(jump!=null&&jump<=CHEAP_JUMP))){
+          weight=up;reps=rg[0];why='too light';
+        }else{reps=Math.min((ceil||rg[1]+3),reps+2);why='felt easy';}
+      }else if(ease!=null&&ease>=9&&rg){
+        reps=rg[1];                                     // easy but short: finish the range
+        why='felt easy';
+      }else if(ease!=null&&ease>=7&&atTop&&rg){
+        reps=Math.min(rg[1]+2,reps+1);                  // comfortable at the top: +1
+        why='felt easy';
+      }
+      return{reps,weight,why};                          // 4-6 ease = mirror, no note
+    }
+  }
+  const c=coachMap()[ex.name], range=repRange(ex.reps);
+  let reps=range?range[1]:null, weight=null, why=null;
+  if(c){
+    weight=c.topW;
+    const e=c.avgEase;                          // how hard the whole session felt
+    const base=(c.minReps!=null?c.minReps:c.bestReps);   // worst set, not best
+    if(c.verdict==='up'&&c.grow==='reps'){      // reps are free, plates are a faff
+      reps=range?Math.min(c.ceil||range[1]+8,(base||range[1])+1):base;
+      why='one more rep';
+    }else if(c.verdict==='up'){                 // heavier, so reps restart low —
+      if(c.nextUp!=null)weight=c.nextUp;        // but less low if it felt effortless
+      reps=range?(e!=null&&e>=9?Math.min(range[1],range[0]+1):range[0]):base;
+      why='heavier';
+    }else if(c.verdict==='down'){               // only step down if it isn't a huge cut
+      if(c.nextDown!=null&&c.topW>0&&(c.topW-c.nextDown)/c.topW<=0.3)weight=c.nextDown;
+      reps=range?range[0]:base;
+      why='lighter';
+    }else if(c.verdict==='stale'){              // back off after a layoff
+      reps=range?range[0]:base;
+      why='easing back in';
+    }else{
+      // HOLD: whether to chase a rep depends on how hard it felt, not just on the
+      // number. Comfortable → +1; around right or hard → repeat it honestly.
+      if(range&&e!=null&&e>=7){reps=Math.min(range[1],(base||range[0])+1);why='one more rep';}
+      else if(range&&e!=null&&e<=4){reps=Math.max(range[0],base||range[0]);why='repeat it';}
+      else reps=range?Math.min(range[1],base||range[0]):base;
+    }
+    if(weight==null&&c.band)weight=c.band;
+  }
+  // No history to go on, but if only one kettlebell exists its weight isn't a guess.
+  if(weight==null&&gearKind(ex)==='kb'&&(S.gear.kbs||[]).length===1)weight=S.gear.kbs[0];
+  return{reps,weight,why};
+}
+// Compact badge for the collapsed exercise row: just the verdict + the number.
+function coachChipHTML(ex){
+  const c=coachMap()[ex.name];if(!c)return'';
+  const [lbl,icon,col]=COACH_META[c.verdict];
+  const short=c.verdict==='up'?((c.grow==='weight'&&c.nextUp!=null)?`${c.nextUp} kg`:'+reps'):
+              c.verdict==='down'?'ease off':c.verdict==='stale'?'restart':'hold';
+  return`<span class="ex-coach" style="color:${col};background:color-mix(in srgb,${col} 15%,transparent)"
+    title="${lbl} — ${c.advice.replace(/<[^>]+>/g,'').replace(/"/g,'&quot;')}"><i class="ti ${icon}" aria-hidden="true"></i>${short}</span>`;
+}
+// Full advice line inside the opened card, right above the set rows.
+function coachNoteHTML(ex){
+  const c=coachMap()[ex.name];if(!c)return'';
+  const [lbl,icon,col]=COACH_META[c.verdict];
+  return`<div class="ex-coachnote" style="--cc:${col}">
+    <i class="ti ${icon}" aria-hidden="true"></i>
+    <div><span class="cn-lbl">${lbl}</span> · last ${c.topW!=null?c.topW+' kg × ':''}${c.bestReps!=null?c.bestReps+' reps':''}${c.avgEase!=null?` at ease ${c.avgEase}`:''}<br>${c.advice}</div></div>`;
+}
+function renderCoach(){
+  const box=document.getElementById('coachBody');if(!box)return;
+  ensureGear();
+  const hist=collectHistory();
+  const rows=Object.values(hist).map(coachFor).filter(Boolean)
+    .sort((a,b)=>['up','down','stale','hold'].indexOf(a.verdict)-['up','down','stale','hold'].indexOf(b.verdict)
+      ||b.sessions-a.sessions);
+  if(!rows.length){
+    box.innerHTML=`<div class="slabel" style="margin-top:0">Coach</div>
+      <div class="coach-empty">Log reps, weight and ease for a few sets and this becomes a list of exactly what to change next session.</div>`;
+    return;
+  }
+  const n=v=>rows.filter(r=>r.verdict===v).length;
+  box.innerHTML=`<div class="coach-head">
+      <div class="slabel" style="margin:0">Coach</div>
+      <div class="coach-sum">${n('up')?`<span style="color:#1D9E75">${n('up')} ready to go up</span>`:''}${n('down')?`<span style="color:#E24B4A">${n('down')} back off</span>`:''}${n('stale')?`<span style="color:#F59E0B">${n('stale')} stalled</span>`:''}</div>
+    </div>
+    <div class="coach-list">${rows.map(r=>{
+      const [lbl,icon,col]=COACH_META[r.verdict];
+      const chips=[r.topW!=null?`${r.topW} kg`:(r.band||(r.kind==='body'?'bodyweight':'')),
+        r.bestReps!=null?`${r.bestReps} reps`:'',
+        r.avgEase!=null?`ease ${r.avgEase}`:''].filter(Boolean);
+      return`<div class="coach-row">
+        <div class="coach-badge" style="background:color-mix(in srgb,${col} 16%,transparent);color:${col}"><i class="ti ${icon}" aria-hidden="true"></i>${lbl}</div>
+        <div class="coach-main">
+          <p class="coach-name">${r.name}</p>
+          <p class="coach-chips">${chips.join(' · ')}<em> — last ${r.last}</em></p>
+          <p class="coach-advice">${r.advice}</p>
+        </div></div>`}).join('')}</div>`;
+}
+
 // ── PROGRESS ─────────────────────────────────────────────────────────────────
 // ── PROGRESS: one scope at a time (Week / Month / All time) ─────────────────
 // The old tab stacked six sections and drew the same week twice (streak dots +
 // 7-day heatmap). Now a segmented control picks the scope and the calendar only
 // renders under "Month".
 function setProgView(v){S.progView=v;save();renderProgress()}
-function toggleMore(id){const el=document.getElementById(id);if(el)el.classList.toggle('on')}
+function toggleMore(id){
+  const el=document.getElementById(id);if(!el)return;
+  const open=el.classList.toggle('on');
+  // CSS can't reach a previous sibling, so mirror the state onto the header row
+  // that was clicked — that's what rotates its chevron.
+  const row=el.previousElementSibling;
+  if(row&&row.classList.contains('morerow'))row.classList.toggle('on',open);
+}
 // Big ring used by the Week scope.
 function ringBig(done,total,label){
   const r=30,c=2*Math.PI*r,pct=total?done/total:0;
@@ -1528,7 +2398,7 @@ function ringBig(done,total,label){
     </svg><div class="ring2-t"><b>${done}/${total}</b><span>${label}</span></div></div>`;
 }
 function weekChipsHTML(eff){
-  return`<div class="wkchips">`+PLAN.map((d,i)=>{
+  return`<div class="wkchips">`+PLAN.slice(0,7).map((d,i)=>{
     const done=!!S.dayDone[DK(i)], rest=eff[i].type==='rest';
     const today=i===(new Date().getDay()===0?6:new Date().getDay()-1);
     return`<b class="${done?'done':''}${today?' now':''}${rest?' rest':''}" title="${d.day}: ${eff[i].name}">${d.day[0]}</b>`;
@@ -1568,8 +2438,9 @@ function workoutsInRange(from,to){
 function renderProgress(){
   const view=S.progView||'week';
   ['week','month','all'].forEach(v=>document.getElementById('seg-'+v).classList.toggle('on',v===view));
+  renderCoach();   // Equipment/Backup/Notes moved to the Settings tab (2026-12-01)
   // Effective plan per weekday this week (honours per-date overrides).
-  const eff=PLAN.map((d,i)=>planFor(weekDateFor(i)));
+  const eff=PLAN.slice(0,7).map((d,i)=>planFor(weekDateFor(i)));   // weekdays only
   const scope=document.getElementById('progScope');
   const ws=S.weights||[];
   const calCard=document.getElementById('calCard');
@@ -1578,7 +2449,7 @@ function renderProgress(){
   if(view==='week'){
     const done=eff.filter((p,i)=>p.type!=='rest'&&S.dayDone[DK(i)]).length;
     const planned=eff.filter(p=>p.type!=='rest').length;
-    const left=PLAN.map((d,i)=>({d,i})).filter(({i})=>eff[i].type!=='rest'&&!S.dayDone[DK(i)]).map(({d})=>d.day);
+    const left=PLAN.slice(0,7).map((d,i)=>({d,i})).filter(({i})=>eff[i].type!=='rest'&&!S.dayDone[DK(i)]).map(({d})=>d.day);
     const mon=weekKey(), sun=addDaysYmd(mon,6);
     const r=setsInRange(mon,sun);
     const last=ws.length?ws[ws.length-1]:null;
@@ -1653,8 +2524,19 @@ function markDoneAt(ymd){const k=dkAt(ymd);S.dayDone[k]=!S.dayDone[k];save();ren
 // to train on a rest day (override stored per date in S.dayPlan).
 function planIdxFor(ymd){return(S.dayPlan&&S.dayPlan[ymd]!=null)?S.dayPlan[ymd]:ymdDow(ymd)}
 // Which plan VERSION applies to a date (see PLAN_CUTOVER comment at the plan data).
-function planListFor(ymd){return ymd<PLAN_CUTOVER?PLAN_LEGACY:PLAN}
-function planFor(ymd){return planListFor(ymd)[planIdxFor(ymd)]}
+function planListFor(ymd){
+  if(ymd<PLAN_CUTOVER)return PLAN_LEGACY;
+  if(ymd<PLAN_CUTOVER_V3)return PLAN_V2;
+  return PLAN;
+}
+// Guarded: PLAN gained light days at indices 7+, but PLAN_LEGACY still has 7
+// entries, so an override set on a post-cutover date would be undefined if that
+// date were ever read against the legacy list. Fall back to the weekday plan.
+function planFor(ymd){
+  const list=planListFor(ymd);
+  return list[planIdxFor(ymd)]||list[ymdDow(ymd)]||list[0];
+}
+function isLightDay(ymd){const p=planFor(ymd);return !!(p&&p.light)}
 function chooseRestWorkout(ymd,idx){S.dayPlan=S.dayPlan||{};S.dayPlan[ymd]=idx;save();renderProgress()}
 function clearRestWorkout(ymd){if(S.dayPlan)delete S.dayPlan[ymd];save();renderProgress()}
 // Swap the workout plan for any date from the dropdown. Picking the natural
@@ -1714,7 +2596,7 @@ function exBlockHTML(ymd,ex,ei,tag){
     return`<div class="setrow">
       <div class="sn">${s+1}</div>
       <input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="${S.sets[kAt(ymd,ei,s,'reps')]??''}" onchange="setVAt('${ymd}',${ei},${s},'reps',this.value)" aria-label="reps">
-      ${weightCell(isBody,S.sets[kAt(ymd,ei,s,'weight')],`setVAt('${ymd}',${ei},${s},'weight',this.value)`)}
+      ${weightCell(ex,S.sets[kAt(ymd,ei,s,'weight')],`setVAt('${ymd}',${ei},${s},'weight',this.value)`)}
       ${easeChipHTML(S.sets[kAt(ymd,ei,s,'ease')])}
       <div class="scheck${dn?' done':''}" onclick="toggleSetAt('${ymd}',${ei},${s})" role="checkbox" aria-checked="${dn}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSetAt('${ymd}',${ei},${s})}">${dn?'✓':''}</div>
     </div>${easeSegsHTML(S.sets[kAt(ymd,ei,s,'ease')],`easePickAt(this,'${ymd}',${ei},${s})`)}`;
@@ -1932,6 +2814,7 @@ function renderMeasure(){
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
 load();
+ensureGear();
 // Recover pre-dating history once. Legacy keys are at least a week old, so stamp
 // them with last week's Monday — landing each on its original weekday.
 if(!S.legacyMigrated){
