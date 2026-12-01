@@ -474,6 +474,7 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .stats-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin-bottom:1.1rem}
 .scard{background:var(--bg2);border-radius:var(--r-md);padding:15px 17px}
 .scard-lbl{font-size:12.5px;color:var(--text2);margin-bottom:4px}
+.scard-sub{font-size:10px;color:var(--text3);margin-top:3px;line-height:1.3}
 .scard-val{font-size:26px;font-weight:600}
 .scard-unit{font-size:13.5px;color:var(--text2)}
 .log-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:0.5px solid var(--border);font-size:14.5px}
@@ -757,7 +758,10 @@ button,select,input{touch-action:manipulation}
   <!-- one scope at a time: Week / Month / All time -->
   <div class="seg" role="tablist" aria-label="Progress range">
     <button class="seg-b" id="seg-week" onclick="setProgView('week')" role="tab">Week</button>
-    <button class="seg-b" id="seg-month" onclick="setProgView('month')" role="tab">Month</button>
+    <!-- labelled "Calendar", not "Month": the owner couldn't find their history
+         because a month grid is what they were looking for and the word wasn't
+         anywhere on screen. -->
+    <button class="seg-b" id="seg-month" onclick="setProgView('month')" role="tab">Calendar</button>
     <button class="seg-b" id="seg-all" onclick="setProgView('all')" role="tab">All time</button>
   </div>
   <div id="progScope"></div>
@@ -1898,7 +1902,11 @@ const GEAR_CATALOG=[
 // ── USER PROFILE + GOAL (2026-12-02) ────────────────────────────────────────
 // The app is single-user per install (one localStorage per browser), so this is
 // "this phone's owner", not a multi-user system.
-const PROFILE_DEF={sex:'',heightCm:0,targetKg:0,goal:'muscle'};
+// startKg is DECLARED, not inferred. The Weight tab used to call the first
+// logged entry your "starting weight", which silently moved if you back-filled
+// an older date or deleted a row — and on a muscle goal you're *meant* to gain,
+// so a drifting baseline makes real progress look like none.
+const PROFILE_DEF={sex:'',heightCm:0,targetKg:0,goal:'muscle',startKg:0,startDate:''};
 function ensureProfile(){
   S.profile=Object.assign({},PROFILE_DEF,S.profile||{});
   // Goal changes are DATED, never retroactive: set keys are (weekday, exercise
@@ -2077,6 +2085,17 @@ function profileSet(k,v){
   if(typeof renderWeight==='function')try{renderWeight()}catch(e){}
 }
 function latestWeight(){const w=S.weights||[];return w.length?w[w.length-1].weight:null}
+// Declared baseline, else the earliest entry so existing users see no change.
+function startWeight(){
+  ensureProfile();
+  if(S.profile.startKg>0)return S.profile.startKg;
+  const w=S.weights||[];return w.length?w[0].weight:null;
+}
+function startWeightLabel(){
+  ensureProfile();
+  if(S.profile.startKg>0)return S.profile.startDate?`set ${S.profile.startDate}`:'set by you';
+  const w=S.weights||[];return w.length?`first log, ${w[0].date}`:'';
+}
 function renderProfile(){
   const box=document.getElementById('profileForm');if(!box)return;
   ensureProfile();const p=S.profile, now=latestWeight();
@@ -2092,6 +2111,9 @@ function renderProfile(){
       <label class="cd-field"><span>Target weight</span>
         <input class="finput" type="number" inputmode="decimal" min="0" step="0.5" value="${p.targetKg||''}" placeholder="kg" onchange="profileSet('targetKg',this.value)">
         <em class="gear-hint">kg</em></label>
+      <label class="cd-field"><span>Starting weight</span>
+        <input class="finput" type="number" inputmode="decimal" min="0" step="0.5" value="${p.startKg||''}" placeholder="kg" onchange="profileSet('startKg',this.value)">
+        <em class="gear-hint">${p.startKg>0?`fixed${p.startDate?` since ${p.startDate}`:''} — never moves as you log`:'set on your first weigh-in, then fixed'}</em></label>
     </div>
     <label class="cd-field" style="margin-top:10px"><span>Sex</span>
       <select class="finput" onchange="profileSet('sex',this.value)">
@@ -2112,8 +2134,11 @@ function renderProfile(){
     </div>
     ${pending.length?`<div class="light-note" style="margin-top:12px"><i class="ti ti-calendar" aria-hidden="true"></i>
       <div>New programme starts <b>${pending[pending.length-1].from}</b>. Today keeps the plan you already started, so nothing you've logged shifts.</div></div>`:''}
-    ${(now||bmi||toGo!=null)?`<div class="gear-out" style="margin-top:14px">
+    ${(now||bmi||toGo!=null||startWeight()!=null)?`<div class="gear-out" style="margin-top:14px">
+      ${startWeight()!=null?`<div><span>Started at</span><b>${startWeight()} kg</b><em>${startWeightLabel()}</em></div>`:''}
       ${now?`<div><span>Now</span><b>${now} kg</b>${bmi?`<em>BMI ${bmi}</em>`:''}</div>`:''}
+      ${(now&&startWeight()!=null)?(()=>{const ch=+(now-startWeight()).toFixed(1);
+        return`<div><span>Change so far</span><b>${ch>0?'+':''}${ch} kg</b><em>since you started</em></div>`})():''}
       ${toGo!=null?`<div><span>${toGo>0?'To lose':toGo<0?'To gain':'At target'}</span><b>${Math.abs(toGo)} kg</b><em>target ${p.targetKg} kg</em></div>`:''}
     </div>`:''}
     ${p.goal==='fat'?`<div class="gear-warn" style="background:color-mix(in srgb,var(--accent) 12%,transparent)">
@@ -2357,9 +2382,13 @@ function logWeight(){
   const w=parseFloat(document.getElementById('wi-weight').value);
   const note=document.getElementById('wi-note').value.trim();
   if(!d||isNaN(w)||w<20||w>400){alert('Enter a valid date and weight.');return}
+  const firstEver=!(S.weights||[]).length;
   S.weights=S.weights.filter(e=>e.date!==d);
   S.weights.push({date:d,time:t,weight:w,note});
   S.weights.sort((a,b)=>a.date.localeCompare(b.date));
+  // Pin the baseline on the very first log so it can never drift afterwards.
+  ensureProfile();
+  if(firstEver&&!(S.profile.startKg>0)){S.profile.startKg=w;S.profile.startDate=d}
   save();
   document.getElementById('wi-weight').value='';
   document.getElementById('wi-note').value='';
@@ -2367,12 +2396,16 @@ function logWeight(){
 }
 function deleteWeight(date){S.weights=S.weights.filter(e=>e.date!==date);save();renderWeight()}
 function renderWeight(){
-  const ws=S.weights, latest=ws.length?ws[ws.length-1]:null, first=ws[0]||null;
-  const diff=ws.length>1?+(latest.weight-first.weight).toFixed(1):null;
+  const ws=S.weights, latest=ws.length?ws[ws.length-1]:null, start=startWeight();
+  const diff=(latest&&start!=null)?+(latest.weight-start).toFixed(1):null;
+  // Which direction counts as progress depends on the goal — gaining is the
+  // POINT on a muscle goal, so it must not be painted red.
+  const good=currentGoal()==='fat'?-1:1;
+  const col=(diff===null||diff===0)?'var(--text)':(Math.sign(diff)===good?'var(--green)':'var(--red)');
   document.getElementById('weightStats').innerHTML=`
     <div class="scard"><div class="scard-lbl">Current</div><div class="scard-val">${latest?latest.weight:'—'} <span class="scard-unit">kg</span></div></div>
-    <div class="scard"><div class="scard-lbl">Starting</div><div class="scard-val">${first?first.weight:'—'} <span class="scard-unit">kg</span></div></div>
-    <div class="scard"><div class="scard-lbl">Total change</div><div class="scard-val" style="color:${diff===null?'var(--text)':diff>0?'var(--red)':'var(--green)'}">${diff===null?'—':(diff>0?'+':'')+diff} <span class="scard-unit">kg</span></div></div>
+    <div class="scard"><div class="scard-lbl">Starting</div><div class="scard-val">${start!=null?start:'—'} <span class="scard-unit">kg</span></div>${startWeightLabel()?`<div class="scard-sub">${startWeightLabel()}</div>`:''}</div>
+    <div class="scard"><div class="scard-lbl">Total change</div><div class="scard-val" style="color:${col}">${diff===null?'—':(diff>0?'+':'')+diff} <span class="scard-unit">kg</span></div></div>
     <div class="scard"><div class="scard-lbl">Entries</div><div class="scard-val">${ws.length}</div></div>`;
   const wrap=document.getElementById('chartWrap');
   if(wChart){wChart.destroy();wChart=null}
@@ -2844,7 +2877,10 @@ function renderProgress(){
   const scope=document.getElementById('progScope');
   const ws=S.weights||[];
   const calCard=document.getElementById('calCard');
-  calCard.style.display=view==='month'?'':'none';
+  // Shown under Calendar AND All time — "all time" is exactly where someone
+  // goes looking for past workouts. Hidden only on Week, which has its own
+  // day chips and would otherwise draw the same week twice.
+  calCard.style.display=(view==='month'||view==='all')?'':'none';
 
   if(view==='week'){
     const done=eff.filter((p,i)=>p.type!=='rest'&&S.dayDone[DK(i)]).length;
@@ -3062,7 +3098,16 @@ function dayDetailHTML(ymd){
 function calMove(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}calSel=null;renderCalendar()}
 function calPick(ymd){calSel=calSel===ymd?null:ymd;renderCalendar();if(calSel){const el=document.getElementById('calDetail');if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'nearest'}))}}
 function renderCalendar(){
-  if(calY===undefined){const d=new Date();calY=d.getFullYear();calM=d.getMonth()}
+  if(calY===undefined){
+    // Open on the newest month that actually HAS workouts, falling back to now.
+    // Landing on an empty current month is what made the history look missing.
+    const d=new Date();calY=d.getFullYear();calM=d.getMonth();
+    const ds=Object.keys(activeDates()||{}).sort();
+    if(ds.length){
+      const last=ds[ds.length-1], now=ymdLocal(d);
+      if(last<now.slice(0,7)+'-01'){calY=+last.slice(0,4);calM=+last.slice(5,7)-1}
+    }
+  }
   const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('calTitle').textContent=`${MN[calM]} ${calY}`;
   const act=activeDates(), today=ymdLocal(new Date());
