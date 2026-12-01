@@ -398,6 +398,9 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .coach-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .coach-sum{display:flex;gap:11px;font-size:11.5px;font-weight:650}
 .coach-empty{font-size:13px;color:var(--text3);line-height:1.5}
+.coach-goalnote{display:flex;gap:8px;margin:0 0 12px;padding:9px 11px;border-radius:var(--r-md);background:color-mix(in srgb,#F59E0B 12%,transparent);font-size:11.5px;line-height:1.45;color:var(--text2)}
+.coach-goalnote i{color:#F59E0B;font-size:15px;flex-shrink:0}
+.coach-goalnote b{color:var(--text)}
 .coach-list{display:flex;flex-direction:column;gap:1px;border-radius:var(--r-md);overflow:hidden}
 .coach-row{display:flex;gap:11px;padding:12px 0;border-top:0.5px solid var(--border)}
 .coach-row:first-child{border-top:0;padding-top:2px}
@@ -409,6 +412,26 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .coach-chips em{font-style:normal;color:var(--text3)}
 .coach-advice{font-size:12.5px;color:var(--text);margin:5px 0 0;line-height:1.45}
 .coach-advice b{font-weight:700;color:var(--green)}
+/* Equipment checklist + profile (Settings) */
+.gear-item{border-bottom:0.5px solid var(--border);padding:2px 0}
+.gear-item:last-of-type{border-bottom:none}
+.gear-row{display:flex;align-items:center;gap:10px;padding:11px 2px;cursor:pointer;font-size:14px}
+.gear-row input{width:19px;height:19px;accent-color:var(--green);flex-shrink:0;margin:0}
+.gear-row i{font-size:18px;color:var(--text3);flex-shrink:0}
+.gear-item.on .gear-row i{color:var(--green)}
+.gear-item.on .gear-row span{font-weight:600}
+.gear-sub{padding:0 0 12px 29px}
+.gear-sublbl{display:block;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;font-weight:700}
+.gear-flaghint{padding-left:29px;margin:-6px 0 9px}
+.goal-pick{margin-top:16px}
+.goal-opts{display:flex;gap:9px;margin-top:6px}
+.goal-opt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg2);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.goal-opt i{font-size:20px;color:var(--text3)}
+.goal-opt b{font-size:14px;font-weight:700}
+.goal-opt em{font-style:normal;font-size:11px;color:var(--text3);line-height:1.35}
+.goal-opt.on{border-color:var(--green);background:var(--green-l)}
+.goal-opt.on i{color:var(--green)}
+@media(max-width:420px){.goal-opts{flex-direction:column}}
 /* Equipment screen (Progress ▸ Equipment) */
 .gear-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gear-hint{display:block;font-style:normal;font-size:11px;color:var(--text3);margin-top:4px;line-height:1.35}
@@ -754,6 +777,8 @@ button,select,input{touch-action:manipulation}
 
 <!-- Settings: the extras that aren't day-to-day training (moved out of Progress 2026-12-01) -->
 <div class="tab" id="pane-settings" role="tabpanel">
+  <div class="morerow" onclick="toggleMore('moreProfile')" role="button" tabindex="0"><i class="ti ti-user" aria-hidden="true"></i><span>You &amp; your goal</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
+  <div class="card morebox" id="moreProfile"><div id="profileForm"></div></div>
   <div class="morerow" onclick="toggleMore('moreGear')" role="button" tabindex="0"><i class="ti ti-barbell" aria-hidden="true"></i><span>Equipment</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
   <div class="card morebox" id="moreGear"><div id="gearForm"></div></div>
   <div class="morerow" onclick="toggleMore('moreBackup')" role="button" tabindex="0"><i class="ti ti-database" aria-hidden="true"></i><span>Backup &amp; restore</span><i class="ti ti-chevron-right mr-chev" aria-hidden="true"></i></div>
@@ -1101,6 +1126,99 @@ const PLAN_CUTOVER_V3='2026-12-07';   // next Monday: this week finishes on v2
 const PLAN=PLAN_V2.map((d,i)=>i===2?WED_V3:(i===5?SAT_V3:d));
 const LIGHT_CORE=PLAN.findIndex(p=>p.name==='Light · Core');
 const LIGHT_BACK=PLAN.findIndex(p=>p.name==='Light · Back');
+
+// ── FAT-LOSS PLAN SET (2026-12-02) ──────────────────────────────────────────
+// Chosen by S.profile.goal, routed per DATE through goalAt() so switching goals
+// never relabels logged history.
+//
+// What actually differs from the muscle-gain set, and what deliberately does NOT:
+//   SAME   — the loads and rep ranges. Training in a calorie deficit is what
+//            PRESERVES muscle, so the lifting stays heavy. "Light weights, high
+//            reps to tone" is a myth and would cost her the muscle she keeps.
+//   DIFFERENT — three FULL-BODY days instead of a 5-day split, so every muscle
+//            is hit 3x a week in fewer sessions (easier to recover from in a
+//            deficit, and a missed day costs less). Two dedicated conditioning
+//            days. Shorter rests and more supersets, so the same work burns
+//            more and takes less time.
+// Diet drives the deficit; the app says so on the Profile screen rather than
+// pretending exercise selection does the job.
+const FB_BLOCKS=[{label:'Heavy — straight sets',note:'keep the load · rest 90s',count:3,kind:'straight'},
+                 {label:'Superset pair',note:'alternate A1/A2 · rest 45s',count:2,kind:'superset'},
+                 {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 45s/round',count:3,kind:'circuit'}];
+const COND_BLOCKS=[{label:'Intervals',note:'hard effort, then walk it off',count:1,kind:'straight'},
+                   {label:'Circuit',note:'1 set each, repeat ×3 · rest 45s/round',count:5,kind:'circuit'}];
+const PLAN_FAT=[
+  {day:'Mon',name:'Full Body A',focus:'Squat · Press · Row',type:'strength',blocks:FB_BLOCKS,exercises:[
+   {name:'Kettlebell goblet squat',meta:'Kettlebell',sets:4,reps:'10–15',anim:'kbgoblet',rest:'90s',tip:'Bell at chest, sit back deep',alts:[
+     {name:'Reverse lunge',meta:'Bodyweight',sets:4,reps:'12 each leg',anim:'lunge',rest:'90s',tip:'No equipment — step back, front knee to 90°'},
+     {name:'Jump squat',meta:'Bodyweight',sets:4,reps:'15',anim:'jumpsquat',rest:'90s',tip:'No equipment — explode up, land soft'}]},
+   {name:'Dumbbell bench press',meta:'Dumbbells + bench',sets:3,reps:'8–12',anim:'floorpress',rest:'90s',tip:'Elbows ~45°, full stretch at the bottom',alts:[
+     {name:'Push-up',meta:'Bodyweight',sets:3,reps:'12–15',anim:'pushup',rest:'90s',tip:'No equipment — chest to floor, core tight'}]},
+   {name:'Bent-over row',meta:'Dumbbells',sets:3,reps:'8–12',anim:'row',rest:'90s',tip:'Hinge 45°, pull elbows to hip',alts:[
+     {name:'Backpack bent-over row',meta:'Loaded backpack',sets:3,reps:'10–12',anim:'row',rest:'90s',tip:'Load a backpack instead of dumbbells'}]},
+   {name:'Romanian deadlift',meta:'Dumbbells',sets:3,reps:'10–12',anim:'rdl',rest:'45s',tip:'Hinge until hamstring stretch',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:3,reps:'15–20',anim:'bridge',rest:'45s',tip:'No equipment — drive hips up, squeeze'}]},
+   {name:'Seated shoulder press',meta:'Dumbbells + bench',sets:3,reps:'8–12',anim:'press',rest:'45s',tip:'Back tall, press to lockout',alts:[
+     {name:'Pike push-up',meta:'Bodyweight',sets:3,reps:'10–12',anim:'pike',rest:'45s',tip:'No equipment — hips high, head toward the floor'}]},
+   {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Wrists spin the rope, stay light on your feet',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast, hips low'}]},
+   {name:'Plank hold',meta:'Bodyweight',sets:3,reps:'30–60s',anim:'plank',rest:'45s',tip:'Squeeze everything, breathe'},
+   {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'20 each side',anim:'mountain',rest:'45s',tip:'Drive knees fast, hips stay low'},
+  ]},
+  {day:'Tue',name:'Conditioning',focus:'Intervals · Core',type:'cardio',blocks:COND_BLOCKS,exercises:[
+   {name:'Jump rope',meta:'Skipping rope',sets:6,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Hard 60s, then walk until the clock runs out',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:6,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — steady hard effort'}]},
+   {name:'Kettlebell swing',meta:'Kettlebell',sets:4,reps:'15–20',anim:'kbswing',rest:'45s',tip:'Snap the hips — it is a hinge, not a squat',alts:[
+     {name:'Jump squat',meta:'Bodyweight',sets:4,reps:'15',anim:'jumpsquat',rest:'45s',tip:'No equipment — explode up, land soft'}]},
+   {name:'Burpees',meta:'Bodyweight',sets:3,reps:'10–15',anim:'burpee',rest:'45s',tip:'Chest to floor, explosive jump'},
+   {name:'Russian twist',meta:'Kettlebell / DB',sets:3,reps:'20 total',anim:'twist',rest:'45s',tip:'Rotate fully, control the return'},
+   {name:'Lying hip raise',meta:'Bodyweight',sets:3,reps:'12–15',anim:'hipraise',rest:'45s',tip:'Curl hips up, lower slow — lower abs'},
+   {name:'Push-up to side plank',meta:'Bodyweight',sets:3,reps:'8 each side',anim:'sideplank',rest:'45s',tip:'Rotate tall, hips high'},
+  ]},
+  {day:'Wed',name:'Full Body B',focus:'Lunge · Push · Pull',type:'strength',blocks:FB_BLOCKS,exercises:[
+   {name:'Bulgarian split squat',meta:'Dumbbells + bench',sets:3,reps:'10 each leg',anim:'splitsq',rest:'90s',tip:'Rear foot on the bench, torso tall',alts:[
+     {name:'Split squat',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'splitsqbw',rest:'90s',tip:'No equipment — long stance, back knee to the floor'}]},
+   {name:'Push-ups',meta:'Bodyweight',sets:4,reps:'12–20',anim:'pushup',rest:'90s',tip:'Near-failure each set, perfect form'},
+   {name:'Single-arm row',meta:'Dumbbell + bench',sets:3,reps:'10–12 each',anim:'row',rest:'90s',tip:'Knee and hand on the bench, full pull',alts:[
+     {name:'Backpack single-arm row',meta:'Loaded backpack',sets:3,reps:'10–12 each',anim:'row',rest:'90s',tip:'Load a backpack instead of a dumbbell'}]},
+   {name:'Single-leg RDL',meta:'Dumbbell',sets:3,reps:'10 each side',anim:'slrdl',rest:'45s',tip:'Hinge, square hips, feel the hamstring',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:3,reps:'15–20',anim:'bridge',rest:'45s',tip:'No equipment — drive hips up, squeeze'}]},
+   {name:'Lateral raises',meta:'Dumbbells',sets:3,reps:'12–15',anim:'raise',rest:'45s',tip:'Lead with elbows, control down',alts:[
+     {name:'Pike push-up',meta:'Bodyweight',sets:3,reps:'10–12',anim:'pike',rest:'45s',tip:'No equipment — shoulder-focused pressing'}]},
+   {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Stay light on your feet',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast'}]},
+   {name:'Hollow body hold',meta:'Bodyweight',sets:3,reps:'20–30s',anim:'hollow',rest:'45s',tip:'Press the lower back flat'},
+   {name:'Jump squat',meta:'Bodyweight',sets:3,reps:'15',anim:'jumpsquat',rest:'45s',tip:'Explode up, land soft'},
+  ]},
+  {day:'Thu',name:'Rest',focus:'Active recovery',type:'rest',exercises:[]},
+  {day:'Fri',name:'Full Body C',focus:'Hinge · Press · Row',type:'strength',blocks:FB_BLOCKS,exercises:[
+   {name:'Romanian deadlift',meta:'Dumbbells',sets:4,reps:'10–12',anim:'rdl',rest:'90s',tip:'Hinge until hamstring stretch',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:4,reps:'15–20',anim:'bridge',rest:'90s',tip:'No equipment — drive hips up, squeeze'}]},
+   {name:'Seated shoulder press',meta:'Dumbbells + bench',sets:3,reps:'8–12',anim:'press',rest:'90s',tip:'Back tall, press to lockout',alts:[
+     {name:'Pike push-up',meta:'Bodyweight',sets:3,reps:'10–12',anim:'pike',rest:'90s',tip:'No equipment — hips high'}]},
+   {name:'Renegade row',meta:'Dumbbells',sets:3,reps:'8 each side',anim:'renegade',rest:'90s',tip:'Plank position, zero hip rotation',alts:[
+     {name:'Plank shoulder taps',meta:'Bodyweight',sets:3,reps:'10 each side',anim:'plank',rest:'90s',tip:'No equipment — hips dead still'}]},
+   {name:'Dumbbell step-up',meta:'Dumbbells + bench',sets:3,reps:'10 each leg',anim:'stepup',rest:'45s',tip:'Drive through the heel',alts:[
+     {name:'Reverse lunge',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'lunge',rest:'45s',tip:'No equipment — step back, front knee to 90°'}]},
+   {name:'Bicep curl',meta:'Dumbbells',sets:3,reps:'10–12',anim:'curl',rest:'45s',tip:'Full range, no swinging',alts:[
+     {name:'Backpack bicep curl',meta:'Loaded backpack',sets:3,reps:'12–15',anim:'curl',rest:'45s',tip:'Load a backpack instead'}]},
+   {name:'Kettlebell swing',meta:'Kettlebell',sets:3,reps:'15–20',anim:'kbswing',rest:'45s',tip:'Crisp hip snap every rep',alts:[
+     {name:'Jump squat',meta:'Bodyweight',sets:3,reps:'15',anim:'jumpsquat',rest:'45s',tip:'No equipment — explode up'}]},
+   {name:'Plank hold',meta:'Bodyweight',sets:3,reps:'30–60s',anim:'plank',rest:'45s',tip:'Squeeze everything, breathe'},
+   {name:'Calf raises',meta:'Bodyweight / DB',sets:3,reps:'20–25',anim:'calf',rest:'45s',tip:'Full range, pause top & bottom'},
+  ]},
+  {day:'Sat',name:'Conditioning',focus:'Intervals · Core',type:'cardio',blocks:COND_BLOCKS,exercises:[
+   {name:'Jump rope',meta:'Skipping rope',sets:5,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Hard 60s, then walk it off',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:5,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — steady hard effort'}]},
+   {name:'Burpees',meta:'Bodyweight',sets:4,reps:'10–15',anim:'burpee',rest:'45s',tip:'Chest to floor, explosive jump'},
+   {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'20 each side',anim:'mountain',rest:'45s',tip:'Drive knees fast, hips low'},
+   {name:'Plank hold',meta:'Bodyweight',sets:3,reps:'30–60s',anim:'plank',rest:'45s',tip:'Squeeze everything, breathe'},
+   {name:'Russian twist',meta:'Kettlebell / DB',sets:3,reps:'20 total',anim:'twist',rest:'45s',tip:'Rotate fully'},
+   {name:'Glute bridge',meta:'Bodyweight',sets:3,reps:'15–20',anim:'bridge',rest:'45s',tip:'Squeeze at the top, hold 1s'},
+  ]},
+  {day:'Sun',name:'Rest',focus:'Full rest or light walk',type:'rest',exercises:[]},
+  PLAN[LIGHT_CORE],PLAN[LIGHT_BACK],   // same light days, same indices 7 and 8
+];
 // A light day must never pre-fatigue what you train next. Before a pushing day,
 // back work is the safe pick — opposite pattern, and last trained days ago.
 // Before anything else, keep it to core and mobility.
@@ -1151,7 +1269,7 @@ function switchTab(name){
   if(name==='settings')renderSettings();
 }
 function renderSettings(){
-  renderGear();
+  renderProfile();renderGear();
   const w=document.getElementById('setWide');if(w)w.checked=!!S.wideLayout;
   const n=document.getElementById('progNotes');if(n&&n.value!==(S.notes||''))n.value=S.notes||'';
 }
@@ -1660,7 +1778,12 @@ function toggleEx(di,ei){
 // Per-exercise substitution (e.g. swap an equipment move for a bodyweight one).
 // Keyed by the base exercise's name so the choice persists across weeks; the set
 // slot (i,ei) is unchanged, so logged sets stay with that slot.
-function exEff(base){const m=S.exSwap&&S.exSwap[base.name];return (base.alts&&m!=null&&base.alts[m])?base.alts[m]:base;}
+// An explicit user swap always wins; otherwise fall back on missing equipment.
+function exEff(base){
+  const m=S.exSwap&&S.exSwap[base.name];
+  if(base.alts&&m!=null&&base.alts[m])return base.alts[m];
+  return exForGear(base);
+}
 // ── EXTRA EXERCISES: add any PLAN exercise to a specific date ────────────────
 // S.dayExtra[ymd] = ["di:ei", ...] references into PLAN. Set data logs at
 // exercise index EXB+j so it can never collide with the day's own plan indices.
@@ -1745,12 +1868,86 @@ function setV(di,ei,si,f,v){S.sets[K(di,ei,si,f)]=v;save()}
 // user buys plates or collars they edit one screen and all the pickers correct
 // themselves. (Before 2026-12-01 this was a fixed 2–60 kg list, most of which
 // the user could not actually load.)
-const GEAR_DEF={dbHandle:2,bar:5,plates:{'5':4,'3':10,'2':6},kbs:[8],vest:15,collars:false,bands:[]};
+const GEAR_DEF={dbHandle:2,bar:5,plates:{'5':4,'3':10,'2':6},kbs:[8],vest:15,collars:false,bands:[],
+  // `own` is the general equipment checklist (2026-12-02). Anything absent here
+  // is treated as NOT owned, so exercises needing it fall back to their `alts`.
+  // The original owner's kit is the default so their setup survives the upgrade.
+  own:{dumbbells:true,barbell:true,plates:true,kettlebell:true,bench:true,rope:true,
+       gripper:true,vest:true,bands:true,pullupbar:false,mat:false,dipbars:false,
+       box:false,abwheel:false,medball:false,cardio:false}};
+// The general catalog the Settings checklist is built from. `qty` items show a
+// number box; `list` items take comma-separated weights; `flag` is just a tick.
+const GEAR_CATALOG=[
+  {k:'dumbbells',n:'Dumbbells',i:'ti-barbell',f:'dbHandle',ft:'qty',fl:'Handle weight each (kg)',h:'bare handle, no plates'},
+  {k:'plates',   n:'Weight plates',i:'ti-circles',f:'plates',ft:'plates',fl:'How many of each'},
+  {k:'barbell',  n:'Barbell',  i:'ti-barbell',f:'bar',ft:'qty',fl:'Bar weight (kg)',h:'the bar on its own'},
+  {k:'kettlebell',n:'Kettlebells',i:'ti-kettlebell',f:'kbs',ft:'list',fl:'Weights in kg',h:'comma separated, e.g. 8, 12'},
+  {k:'bench',    n:'Bench',    i:'ti-bed',ft:'flag',h:'flat bench — presses, rows, split squats'},
+  {k:'pullupbar',n:'Pull-up bar',i:'ti-arrow-bar-up',ft:'flag',h:'unlocks the only true vertical pull'},
+  {k:'bands',    n:'Resistance bands',i:'ti-line',f:'bands',ft:'names',fl:'Name them however you tell them apart',h:'the app only needs them to be consistent, not labelled in kg'},
+  {k:'vest',     n:'Weighted vest',i:'ti-shirt',f:'vest',ft:'qty',fl:'Max load (kg)'},
+  {k:'rope',     n:'Skipping rope',i:'ti-wind',ft:'flag'},
+  {k:'gripper',  n:'Hand gripper',i:'ti-hand-click',ft:'flag',h:'fixed resistance — progress is reps'},
+  {k:'dipbars',  n:'Dip bars / parallettes',i:'ti-parking',ft:'flag'},
+  {k:'box',      n:'Step or plyo box',i:'ti-stairs',ft:'flag'},
+  {k:'abwheel',  n:'Ab wheel',i:'ti-circle',ft:'flag'},
+  {k:'medball',  n:'Medicine ball',i:'ti-ball-basketball',ft:'flag'},
+  {k:'mat',      n:'Exercise mat',i:'ti-rectangle',ft:'flag'},
+  {k:'cardio',   n:'Cardio machine',i:'ti-treadmill',ft:'flag',h:'treadmill, bike, rower — used for conditioning'},
+];
+// ── USER PROFILE + GOAL (2026-12-02) ────────────────────────────────────────
+// The app is single-user per install (one localStorage per browser), so this is
+// "this phone's owner", not a multi-user system.
+const PROFILE_DEF={sex:'',heightCm:0,targetKg:0,goal:'muscle'};
+function ensureProfile(){
+  S.profile=Object.assign({},PROFILE_DEF,S.profile||{});
+  // Goal changes are DATED, never retroactive: set keys are (weekday, exercise
+  // index), so re-pointing old dates at a different plan would silently relabel
+  // logged history. Same cutover discipline as the plan versions.
+  if(!Array.isArray(S.goalLog)||!S.goalLog.length)
+    S.goalLog=[{from:'2000-01-01',goal:S.profile.goal||'muscle'}];
+}
+function goalAt(ymd){
+  ensureProfile();
+  let g='muscle';
+  for(const e of S.goalLog)if(e.from<=ymd)g=e.goal;
+  return g;
+}
+function currentGoal(){return S.profile&&S.profile.goal||'muscle'}
 function ensureGear(){
   S.gear=Object.assign({},GEAR_DEF,S.gear||{});
   S.gear.plates=Object.assign({},GEAR_DEF.plates,S.gear.plates||{});
+  S.gear.own=Object.assign({},GEAR_DEF.own,S.gear.own||{});
   if(!Array.isArray(S.gear.kbs))S.gear.kbs=GEAR_DEF.kbs.slice();
   if(!Array.isArray(S.gear.bands))S.gear.bands=[];
+}
+function hasGear(k){ensureGear();return !!S.gear.own[k]}
+// What an exercise NEEDS, read off its equipment label (no per-exercise data to
+// maintain across three plan versions). Bodyweight moves need nothing.
+function exNeeds(ex){
+  const m=(ex.meta||'').toLowerCase(), need=[];
+  if(/dumbbell|\bdbs?\b/.test(m))need.push('dumbbells');
+  if(/barbell|\bbar\b/.test(m)&&!/pull-up/.test(m))need.push('barbell');
+  if(/kettlebell/.test(m))need.push('kettlebell');
+  if(/bench/.test(m))need.push('bench');
+  if(/pull-up|chin-up/.test(m))need.push('pullupbar');
+  if(/band/.test(m))need.push('bands');
+  if(/rope/.test(m))need.push('rope');
+  if(/gripper/.test(m))need.push('gripper');
+  if(/\bbox\b|step/.test(m))need.push('box');
+  if(/dip|parallette/.test(m))need.push('dipbars');
+  if(/ab wheel/.test(m))need.push('abwheel');
+  if(/medicine/.test(m))need.push('medball');
+  return need;
+}
+function exUsable(ex){return exNeeds(ex).every(hasGear)}
+// If the programmed move needs kit the user doesn't own, fall back to the first
+// usable `alts` entry. Every equipment exercise in the plans already carries a
+// bodyweight alternative, which is what makes this work without new data.
+function exForGear(ex){
+  if(!ex||exUsable(ex))return ex;
+  const alt=(ex.alts||[]).find(exUsable);
+  return alt?Object.assign({},alt,{_sub:ex.name}):ex;
 }
 // Every plate total loadable on ONE end, where `copies` plates must be spent per
 // unit of that load: 2 for a single bar or dumbbell (one plate per end), 4 for a
@@ -1816,37 +2013,122 @@ function gearRange(arr){
   if(!a.length)return'—';
   return `${Math.min(...a)}–${Math.max(...a)} kg · ${a.length} steps`;
 }
+function gearOwn(k,on){ensureGear();S.gear.own[k]=!!on;save();renderGear();
+  if(typeof renderWorkout==='function')try{renderWorkout()}catch(e){}}
+// Checklist first, details only for what's ticked — a user with a mat and a
+// rope shouldn't have to scroll past plate counts they'll never fill in.
 function renderGear(){
   const box=document.getElementById('gearForm');if(!box)return;
   ensureGear();const g=S.gear;
-  const num=(lbl,path,val,hint)=>`<label class="cd-field"><span>${lbl}</span>
-    <input class="finput" type="number" inputmode="decimal" step="0.5" min="0" value="${val}" onchange="gearSet('${path}',this.value)">
-    ${hint?`<em class="gear-hint">${hint}</em>`:''}</label>`;
+  const detail=it=>{
+    if(!g.own[it.k]||!it.ft||it.ft==='flag')return'';
+    if(it.ft==='plates'){
+      return`<div class="gear-sub"><span class="gear-sublbl">${it.fl}</span><div class="gear-grid">`+
+        ['20','15','10','5','3','2.5','2','1.25'].map(w=>
+          `<label class="cd-field"><span>${w} kg</span>
+            <input class="finput" type="number" inputmode="numeric" min="0" step="1" value="${g.plates[w]||0}" onchange="gearSet('plate:${w}',this.value)"></label>`).join('')+
+        `</div></div>`;
+    }
+    const v=it.ft==='list'?(g[it.f]||[]).join(', '):it.ft==='names'?(g[it.f]||[]).join(', '):(g[it.f]||0);
+    const inp=it.ft==='qty'
+      ? `<input class="finput" type="number" inputmode="decimal" step="0.5" min="0" value="${v}" onchange="gearSet('${it.f}',this.value)">`
+      : `<input class="finput" value="${v}" onchange="gearSet('${it.f}',this.value)" placeholder="${it.ft==='list'?'8, 12':'red, green'}">`;
+    return`<div class="gear-sub"><span class="gear-sublbl">${it.fl||''}</span>${inp}${it.h?`<em class="gear-hint">${it.h}</em>`:''}</div>`;
+  };
+  const rows=GEAR_CATALOG.map(it=>`
+    <div class="gear-item${g.own[it.k]?' on':''}">
+      <label class="gear-row"><input type="checkbox" ${g.own[it.k]?'checked':''} onchange="gearOwn('${it.k}',this.checked)">
+        <i class="ti ${it.i}" aria-hidden="true"></i><span>${it.n}</span></label>
+      ${g.own[it.k]&&it.h&&it.ft==='flag'?`<em class="gear-hint gear-flaghint">${it.h}</em>`:''}
+      ${detail(it)}
+    </div>`).join('');
+  const showLoads=g.own.dumbbells||g.own.barbell;
   box.innerHTML=`
-    <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px">What you own. Every weight the app offers you is worked out from this — update it when you buy something and all the dropdowns follow.</div>
-    <div class="gear-grid">
-      ${num('Dumbbell handle (each)','dbHandle',g.dbHandle,'bare handle, no plates')}
-      ${num('Barbell','bar',g.bar,'the bar on its own')}
-      ${num('5 kg plates','plate:5',g.plates['5']||0,'how many you own')}
-      ${num('3 kg plates','plate:3',g.plates['3']||0,'how many you own')}
-      ${num('2 kg plates','plate:2',g.plates['2']||0,'how many you own')}
-      ${num('Weighted vest (max)','vest',g.vest,'0 if you have none')}
-    </div>
-    <label class="cd-field" style="margin-top:10px"><span>Kettlebells</span>
-      <input class="finput" value="${(g.kbs||[]).join(', ')}" onchange="gearSet('kbs',this.value)" placeholder="8, 12">
-      <em class="gear-hint">weights in kg, comma separated</em></label>
-    <label class="cd-field" style="margin-top:10px"><span>Resistance bands</span>
-      <input class="finput" value="${(g.bands||[]).join(', ')}" onchange="gearSet('bands',this.value)" placeholder="red, green, thick black">
-      <em class="gear-hint">name them however you can tell them apart — the app only needs them to be consistent, not labelled in kg</em></label>
-    <label class="gear-check"><input type="checkbox" ${g.collars?'checked':''} onchange="gearSet('collars',this.checked)">
+    <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px">Tick what you own. Every weight the app offers is worked out from this, and anything needing kit you don't have is swapped for a version you can do.</div>
+    ${rows}
+    ${g.own.barbell?`<label class="gear-check"><input type="checkbox" ${g.collars?'checked':''} onchange="gearSet('collars',this.checked)">
       <span>I have collars that lock the plates onto the bar</span></label>
-    ${g.collars?'':`<div class="gear-warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i>
-      <div><b>No collars — don't load the bar over yourself.</b> Without something locking the plates on, a tilt lets one side slide off. Bench press, overhead press and back squats are unsafe. Rows and deadlifts, where the bar stays level and low, are fine.</div></div>`}
-    <div class="gear-out">
-      <div><span>Dumbbells, matched pair</span><b>${gearRange(loadable(+g.dbHandle||0,4))}</b><em>each hand, same weight</em></div>
-      <div><span>One dumbbell</span><b>${gearRange(loadable(+g.dbHandle||0,2))}</b><em>single-arm work, if the handle takes it</em></div>
-      <div><span>Barbell</span><b>${gearRange(loadable(+g.bar||0,2))}</b><em>if the sleeves take it</em></div>
-    </div>`;
+      ${g.collars?'':`<div class="gear-warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i>
+        <div><b>No collars — don't load the bar over yourself.</b> Without something locking the plates on, a tilt lets one side slide off. Bench press, overhead press and back squats are unsafe. Rows and deadlifts, where the bar stays level and low, are fine.</div></div>`}`:''}
+    ${showLoads?`<div class="gear-out">
+      ${g.own.dumbbells?`<div><span>Dumbbells, matched pair</span><b>${gearRange(loadable(+g.dbHandle||0,4))}</b><em>each hand, same weight</em></div>
+      <div><span>One dumbbell</span><b>${gearRange(loadable(+g.dbHandle||0,2))}</b><em>single-arm work, if the handle takes it</em></div>`:''}
+      ${g.own.barbell?`<div><span>Barbell</span><b>${gearRange(loadable(+g.bar||0,2))}</b><em>if the sleeves take it</em></div>`:''}
+    </div>`:''}`;
+}
+// ── PROFILE SCREEN ──────────────────────────────────────────────────────────
+function profileSet(k,v){
+  ensureProfile();
+  if(k==='goal'){
+    if(v===S.profile.goal)return;
+    S.profile.goal=v;
+    // Dated cutover from TOMORROW, so a day already part-logged keeps its plan.
+    const from=addDaysYmd(ymdLocal(new Date()),1);
+    // Replacing an entry for the SAME future date is safe — that cutover hasn't
+    // taken effect yet, so no logged day depends on it. Entries already in the
+    // past are never touched, which is what keeps history honest.
+    S.goalLog=(S.goalLog||[]).filter(e=>e.from!==from);
+    S.goalLog.sort((a,b)=>a.from.localeCompare(b.from));
+    let eff='muscle';for(const e of S.goalLog)if(e.from<from)eff=e.goal;
+    if(eff!==v){S.goalLog.push({from,goal:v});S.goalLog.sort((a,b)=>a.from.localeCompare(b.from))}
+  }else S.profile[k]=(k==='sex')?v:Math.max(0,+v||0);
+  save();renderProfile();
+  if(typeof renderWorkout==='function')try{renderWorkout()}catch(e){}
+  if(typeof renderWeight==='function')try{renderWeight()}catch(e){}
+}
+function latestWeight(){const w=S.weights||[];return w.length?w[w.length-1].weight:null}
+function renderProfile(){
+  const box=document.getElementById('profileForm');if(!box)return;
+  ensureProfile();const p=S.profile, now=latestWeight();
+  const bmi=(now&&p.heightCm>0)?+(now/Math.pow(p.heightCm/100,2)).toFixed(1):null;
+  const toGo=(now&&p.targetKg>0)?+(now-p.targetKg).toFixed(1):null;
+  const pending=(S.goalLog||[]).filter(e=>e.from>ymdLocal(new Date()));
+  box.innerHTML=`
+    <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px">Used to pick your programme and to track progress toward your target. Nothing leaves this phone.</div>
+    <div class="gear-grid">
+      <label class="cd-field"><span>Height</span>
+        <input class="finput" type="number" inputmode="decimal" min="0" step="1" value="${p.heightCm||''}" placeholder="cm" onchange="profileSet('heightCm',this.value)">
+        <em class="gear-hint">cm</em></label>
+      <label class="cd-field"><span>Target weight</span>
+        <input class="finput" type="number" inputmode="decimal" min="0" step="0.5" value="${p.targetKg||''}" placeholder="kg" onchange="profileSet('targetKg',this.value)">
+        <em class="gear-hint">kg</em></label>
+    </div>
+    <label class="cd-field" style="margin-top:10px"><span>Sex</span>
+      <select class="finput" onchange="profileSet('sex',this.value)">
+        <option value=""${!p.sex?' selected':''}>Prefer not to say</option>
+        <option value="f"${p.sex==='f'?' selected':''}>Female</option>
+        <option value="m"${p.sex==='m'?' selected':''}>Male</option>
+      </select><em class="gear-hint">only used to estimate your maintenance calories</em></label>
+    <div class="goal-pick">
+      <span class="gear-sublbl">Your goal</span>
+      <div class="goal-opts">
+        <button type="button" class="goal-opt${p.goal==='fat'?' on':''}" onclick="profileSet('goal','fat')">
+          <i class="ti ti-flame" aria-hidden="true"></i><b>Lose fat</b>
+          <em>3 full-body days + 2 conditioning. Same loads, shorter rests.</em></button>
+        <button type="button" class="goal-opt${p.goal==='muscle'?' on':''}" onclick="profileSet('goal','muscle')">
+          <i class="ti ti-barbell" aria-hidden="true"></i><b>Build muscle</b>
+          <em>Push / Pull / Legs / Upper + conditioning, 5 days.</em></button>
+      </div>
+    </div>
+    ${pending.length?`<div class="light-note" style="margin-top:12px"><i class="ti ti-calendar" aria-hidden="true"></i>
+      <div>New programme starts <b>${pending[pending.length-1].from}</b>. Today keeps the plan you already started, so nothing you've logged shifts.</div></div>`:''}
+    ${(now||bmi||toGo!=null)?`<div class="gear-out" style="margin-top:14px">
+      ${now?`<div><span>Now</span><b>${now} kg</b>${bmi?`<em>BMI ${bmi}</em>`:''}</div>`:''}
+      ${toGo!=null?`<div><span>${toGo>0?'To lose':toGo<0?'To gain':'At target'}</span><b>${Math.abs(toGo)} kg</b><em>target ${p.targetKg} kg</em></div>`:''}
+    </div>`:''}
+    ${p.goal==='fat'?`<div class="gear-warn" style="background:color-mix(in srgb,var(--accent) 12%,transparent)">
+      <i class="ti ti-info-circle" aria-hidden="true" style="color:var(--accent)"></i>
+      <div><b>Training doesn't create the deficit — food does.</b> What the lifting is for is keeping the muscle you already have while you lose fat, which is why the weights stay heavy. "Light weights for toning" costs you muscle and makes the scale drop in the wrong way.
+      ${estTdee()?` A rough maintenance estimate for you is <b>${estTdee()} kcal/day</b> — a starting point to measure against, not a prescription.`:''}</div></div>`:''}`;
+}
+// Mifflin-St Jeor x a light activity factor. An ESTIMATE shown for orientation;
+// deliberately not turned into a calorie target or a deficit recommendation.
+function estTdee(){
+  const p=S.profile||{}, w=latestWeight();
+  if(!w||!p.heightCm||!p.sex)return null;
+  const age=30;                       // not collected; a fixed mid value is honest enough for a range
+  const bmr=10*w+6.25*p.heightCm-5*age+(p.sex==='m'?5:-161);
+  return Math.round(bmr*1.45/10)*10;
 }
 // Ease 0–10 as tap segments (replaced the dropdown): fill colors by meaning band.
 const EASE_BANDS=[[0,2,'brutal','#E24B4A'],[3,4,'hard','#F59E0B'],[5,6,'solid','#8A8A85'],[7,8,'comfortable','#0F6E56'],[9,10,'effortless','#1D9E75']];
@@ -2099,6 +2381,9 @@ function renderWeight(){
     wChart=new Chart(document.getElementById('weightChart'),{type:'line',data:{
       labels:ws.map(e=>new Date(e.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})),
       datasets:[{data:ws.map(e=>e.weight),borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.07)',borderWidth:2,pointBackgroundColor:'#1D9E75',pointRadius:4,tension:0.3,fill:true}]
+        // a flat dashed line at the target, so the gap is visible at a glance
+        .concat((S.profile&&S.profile.targetKg>0)?[{data:ws.map(()=>S.profile.targetKg),
+          borderColor:'#60A5FA',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:0}]:[])
     },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y} kg`}}},
       scales:{y:{grid:{color:'rgba(128,128,128,0.08)'},ticks:{color:'#888',font:{size:11}}},x:{grid:{display:false},ticks:{color:'#888',font:{size:11},maxTicksLimit:7}}}}});
   } else {
@@ -2460,13 +2745,19 @@ function renderCoach(){
   const rows=Object.values(hist).map(coachFor).filter(Boolean)
     .sort((a,b)=>['up','down','stale','hold'].indexOf(a.verdict)-['up','down','stale','hold'].indexOf(b.verdict)
       ||b.sessions-a.sessions);
+  const n=v=>rows.filter(r=>r.verdict===v).length;
+  // In a deficit the Coach's job changes: holding a load IS the win, because it
+  // means the muscle survived. Say so, or "hold" reads as failure week after week.
+  const fatNote=currentGoal()==='fat'
+    ? `<p class="coach-goalnote"><i class="ti ti-flame" aria-hidden="true"></i> Losing fat: <b>holding a weight is a win</b> — it means you kept the muscle. Expect fewer jumps than usual, and don't chase them.</p>` : '';
+  // the goal note belongs on the empty state too — it's the framing a new user
+  // most needs, and they have no logged sets yet by definition
   if(!rows.length){
-    box.innerHTML=`<div class="slabel" style="margin-top:0">Coach</div>
-      <div class="coach-empty">Log reps, weight and ease for a few sets and this becomes a list of exactly what to change next session.</div>`;
+    box.innerHTML=`<div class="slabel" style="margin-top:0">Coach</div>`+fatNote+
+      `<div class="coach-empty">Log reps, weight and ease for a few sets and this becomes a list of exactly what to change next session.</div>`;
     return;
   }
-  const n=v=>rows.filter(r=>r.verdict===v).length;
-  box.innerHTML=`<div class="coach-head">
+  box.innerHTML=fatNote+`<div class="coach-head">
       <div class="slabel" style="margin:0">Coach</div>
       <div class="coach-sum">${n('up')?`<span style="color:#1D9E75">${n('up')} ready to go up</span>`:''}${n('down')?`<span style="color:#E24B4A">${n('down')} back off</span>`:''}${n('stale')?`<span style="color:#F59E0B">${n('stale')} stalled</span>`:''}</div>
     </div>
@@ -2634,6 +2925,9 @@ function markDoneAt(ymd){const k=dkAt(ymd);S.dayDone[k]=!S.dayDone[k];save();ren
 function planIdxFor(ymd){return(S.dayPlan&&S.dayPlan[ymd]!=null)?S.dayPlan[ymd]:ymdDow(ymd)}
 // Which plan VERSION applies to a date (see PLAN_CUTOVER comment at the plan data).
 function planListFor(ymd){
+  // Goal is resolved per DATE from the dated goalLog, so switching goals today
+  // can never re-point last month's keys at a different exercise list.
+  if(goalAt(ymd)==='fat')return PLAN_FAT;
   if(ymd<PLAN_CUTOVER)return PLAN_LEGACY;
   if(ymd<PLAN_CUTOVER_V3)return PLAN_V2;
   return PLAN;
@@ -2923,7 +3217,7 @@ function renderMeasure(){
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
 load();
-ensureGear();
+ensureGear();ensureProfile();
 // Recover pre-dating history once. Legacy keys are at least a week old, so stamp
 // them with last week's Monday — landing each on its original weekday.
 if(!S.legacyMigrated){
