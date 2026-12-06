@@ -169,6 +169,14 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .fs-cta:hover{filter:brightness(1.06)}
 .fs-cta:active{transform:translateY(1px)}
 .fs-tip{font-size:12.5px;color:var(--text3);font-style:italic;margin:10px 0 0}
+/* How-to, collapsed, inside guided mode */
+.fs-how{margin-top:12px;text-align:left}
+.fs-how-s{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;background:var(--bg2);border-radius:var(--r-md);font-size:12.5px;color:var(--text2);user-select:none}
+.fs-how-s::-webkit-details-marker{display:none}
+.fs-how-s i{font-size:15px}
+.fs-how[open] .fs-how-s{border-radius:var(--r-md) var(--r-md) 0 0;color:var(--green)}
+.fs-how-b{padding:12px;background:var(--bg2);border-radius:0 0 var(--r-md) var(--r-md);margin-top:1px}
+.fs-how-b .howto-fold{margin:0 0 10px}
 /* "Up next" preview */
 .fs-nextrow{display:flex;align-items:center;gap:11px;margin-top:14px;padding:9px 11px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r-md);text-align:left}
 .fs-nextthumb{width:46px;height:46px;border-radius:8px;object-fit:contain;background:#fff;flex-shrink:0}
@@ -368,6 +376,10 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .bf label>span{display:block;font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
 .bf .sinput{font-size:16px;font-weight:650;padding:10px 5px}
 .brow.open .easerow{display:flex;margin:0}
+.why-w{display:flex;gap:7px;margin:0 0 10px;padding:8px 10px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:11px;line-height:1.45;color:var(--text2);text-align:left}
+.why-w i{color:var(--accent);font-size:14px;flex-shrink:0;margin-top:1px}
+.why-w b{color:var(--text)}
+.fs-log .why-w{margin-top:10px}
 /* "How & demo" fold — replaces the gif + YouTube + how-to stack above the sets */
 .howfold{margin-top:11px}
 .howfold-s{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--bg2);border-radius:var(--r-md);font-size:12px;color:var(--text2);user-select:none}
@@ -856,10 +868,13 @@ function stepsListHTML(steps){
 // back to the shared per-animation steps. Lets a swap show its own instructions.
 // Workout-card how-to: collapsed by default (a tap on the card should lead
 // straight to the set rows) — expands via a native <details> disclosure.
-function exStepsHTML(ex){
+// bare:true returns just the list — guided mode already has its own fold, and
+// nesting a second one means two taps to read a cue in the middle of a set.
+function exStepsHTML(ex,bare){
   const steps=(ex.steps&&ex.steps.length)?ex.steps:((EXMEDIA[ex.anim]||{}).steps||[]);
   if(!steps.length)return'';
   const lis=steps.map(s=>'<li>'+s.replace(/</g,'&lt;')+'</li>').join('');
+  if(bare)return '<ol class="howto">'+lis+'</ol>';
   return '<details class="howto-fold"><summary class="howto-hd"><i class="ti ti-list-numbers" aria-hidden="true"></i> How to perform<i class="ti ti-chevron-down howto-chev" aria-hidden="true"></i></summary><ol class="howto">'+lis+'</ol></details>';
 }
 
@@ -1380,6 +1395,17 @@ function sessComplete(){
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   S.sets[K(s.di,e.ei,e.s,'done')]=true;
   S.sets[K(s.di,e.ei,e.s,'secs')]=Math.round(sessPhaseMs()/1000);
+  // Same contract as the list view's tick: completing a set logs it AS SHOWN.
+  // Without this, a set you don't type into is marked done with no reps or
+  // weight at all, so the Coach never sees it — and the first set of each
+  // exercise had nothing suggested to begin with.
+  const pair=dayAllEx(s.ymd).find(([,ei])=>ei===e.ei);
+  if(pair){
+    const ex0=exEff(pair[0]), sug=suggestFor(ex0,s.di,e.ei);
+    const kr=K(s.di,e.ei,e.s,'reps'), kw=K(s.di,e.ei,e.s,'weight');
+    if((S.sets[kr]===''||S.sets[kr]==null)&&sug.reps!=null)S.sets[kr]=sug.reps;
+    if((S.sets[kw]===''||S.sets[kw]==null)&&sug.weight!=null&&gearKind(ex0)!=='gripper')S.sets[kw]=sug.weight;
+  }
   CUES.setDone();
   sessPhaseTo('rest');s._cue={};renderWorkout();
 }
@@ -1436,12 +1462,23 @@ function buzz(pattern){
 }
 // The cue vocabulary — each one sounds distinct so you can tell them apart
 // without looking at the phone, which is the whole point.
+// Volumes are set for a PHONE SPEAKER in a room where you're breathing hard —
+// not for headphones. Sine waves have almost no harmonic content and a phone's
+// tiny driver rolls off everything low, so a "loud" sine still vanishes.
+// Triangle waves carry far better at the same gain, which is why the cues that
+// must cut through use them. 'go' is the one you act on, so it's the loudest
+// and doubles its tone for presence.
 const CUES={
-  countdown(){tone(660,110,.10)},                                     // 3·2·1 ticks
-  go(){tone(880,130,.16);setTimeout(()=>tone(1320,220,.16),140);buzz([120,60,120])},
-  setDone(){tone(520,120,.12)},                                       // set banked
-  halfway(){tone(440,90,.07)},                                        // rest halfway
-  finish(){[0,160,320].forEach((d,i)=>setTimeout(()=>tone(660+i*220,260,.16),d));buzz([200,80,200,80,300])}
+  countdown(){tone(740,120,.26,'triangle')},                          // 3·2·1 ticks
+  go(){                                                               // rest over — GO
+    tone(880,170,.55,'triangle');tone(1760,170,.22,'triangle');       // + octave = cuts through
+    setTimeout(()=>{tone(1320,300,.55,'triangle');tone(2640,300,.20,'triangle')},150);
+    buzz([150,70,150,70,250]);
+  },
+  setDone(){tone(520,150,.30,'triangle')},                            // set banked
+  halfway(){tone(440,110,.18,'triangle')},                            // rest halfway
+  finish(){[0,160,320].forEach((d,i)=>setTimeout(()=>tone(660+i*220,300,.45,'triangle'),d));
+           buzz([200,80,200,80,300])}
 };
 function sessBeep(){CUES.go()}
 // ── SCREEN WAKE LOCK ─────────────────────────────────────────────────────────
@@ -1521,6 +1558,21 @@ function sessTick(){
   }
   if(left<=0){s._cue={};sessBeep();sessSkipRest()}
 }
+// How-to inside guided mode. The list view folds this away behind the card, but
+// once you're in the session the card is gone — and mid-set is exactly when you
+// need to check a cue. Collapsed by default so it costs no height.
+function howToHTML(ex){
+  const steps=exStepsHTML(ex,true);
+  const yt=encodeURIComponent(ex.name+' exercise form tutorial');
+  if(!steps&&!ex.tip)return'';
+  return`<details class="fs-how">
+    <summary class="fs-how-s"><i class="ti ti-help-circle" aria-hidden="true"></i> How to do this${ex._sub?` (swapped for ${ex._sub})`:''}</summary>
+    <div class="fs-how-b">
+      ${steps||''}
+      <a class="yt-btn" href="https://www.youtube.com/results?search_query=${yt}" target="_blank" rel="noopener">
+        <i class="ti ti-brand-youtube" style="color:#ff0000;font-size:14px" aria-hidden="true"></i> Watch demo on YouTube</a>
+    </div></details>`;
+}
 // "Up next" preview — shown in BOTH phases so you can set up the next move
 // (grab the other dumbbell, move to the bench) before you get there.
 function nextUpHTML(q,qi,ymd){
@@ -1579,10 +1631,12 @@ function renderFocus(){
       <div class="fs-dots">${dots}</div>
       <button class="fs-cta" onclick="sessComplete()"><i class="ti ti-check" aria-hidden="true"></i> Complete ${e.kind==='circuit'?'set':'set '+(e.s+1)}</button>
       ${ex.tip?`<p class="fs-tip">${ex.tip}</p>`:''}
+      ${howToHTML(ex)}
       ${nextUpHTML(q,s.qi,s.ymd)}
     </div>`;
   } else {
     const nx=q[s.qi+1];
+    const fsug=suggestFor(ex,s.di,e.ei);   // fallback hint if the fields are blank
     const left=e.rest*1000-sessPhaseMs();
     body=`<div class="fs-body fs-restwrap">
       <p class="fs-biglbl">${s.paused?'paused':'rest'}</p>
@@ -1592,9 +1646,11 @@ function renderFocus(){
         <p class="fs-logh">Log ${ex.name} · set ${e.s+1}</p>
         ${coachNoteHTML(ex)}
         <div class="fs-fields">
-          <label class="fs-f"><span>Reps</span><input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="${(ex.reps||'').replace(/[^0-9–-]/g,'')||'—'}" value="${S.sets[K(s.di,e.ei,e.s,'reps')]??''}" onchange="setV(${s.di},${e.ei},${e.s},'reps',this.value)"></label>
+          <label class="fs-f"><span>Reps</span><input class="sinput" type="number" inputmode="numeric" min="0" step="1" placeholder="${fsug.reps??((ex.reps||'').replace(/[^0-9–-]/g,'')||'—')}" value="${S.sets[K(s.di,e.ei,e.s,'reps')]??''}" onchange="setV(${s.di},${e.ei},${e.s},'reps',this.value)"></label>
           <label class="fs-f"><span>${weightLabel(ex)}</span>${weightCell(ex,S.sets[K(s.di,e.ei,e.s,'weight')],`setV(${s.di},${e.ei},${e.s},'weight',this.value)`)}</label>
         </div>
+        ${(()=>{const w=S.sets[K(s.di,e.ei,e.s,'weight')];const why=(w!=null&&w!=='')?whyNoWeight(ex,w):'';
+           return why?`<p class="why-w"><i class="ti ti-info-circle" aria-hidden="true"></i><span>${why}</span></p>`:''})()}
         ${easeSegsHTML(S.sets[K(s.di,e.ei,e.s,'ease')],`easePick(this,${s.di},${e.ei},${e.s})`,'fs-ease')}
       </div>
       ${nx?`<button class="fs-skip" onclick="sessSkipRest()"><i class="ti ti-player-track-next" aria-hidden="true"></i> Skip rest</button>`
@@ -1686,6 +1742,7 @@ function renderWorkout(){
                  suggestion — matching the text the closed row showed. -->
             <label><span>${weightLabel(ex)}</span>${weightCell(ex,hasW?ww:(sug.weight??''),`setV(${i},${ei},${s},'weight',this.value)`)}</label>
           </div>
+          ${hasW?(()=>{const why=whyNoWeight(ex,ww);return why?`<p class="why-w"><i class="ti ti-info-circle" aria-hidden="true"></i><span>${why}</span></p>`:''})():''}
           ${easeSegsHTML(ee,`easePick(this,${i},${ei},${s})`,'open')}
         </div>`;
       const shownR=hasR?rw:sug.reps, shownW=hasW?ww:sug.weight;
@@ -1783,11 +1840,17 @@ function toggleEx(di,ei){
 // Keyed by the base exercise's name so the choice persists across weeks; the set
 // slot (i,ei) is unchanged, so logged sets stay with that slot.
 // An explicit user swap always wins; otherwise fall back on missing equipment.
+// Either way the result carries `_base`: logged sets are stored against the
+// PLAN's exercise index and resolved by collectHistory to the plan's name, so a
+// substitute looked up under its own name finds no history and autofills
+// nothing. `_base` is the key the Coach is actually filed under.
 function exEff(base){
   const m=S.exSwap&&S.exSwap[base.name];
-  if(base.alts&&m!=null&&base.alts[m])return base.alts[m];
-  return exForGear(base);
+  if(base.alts&&m!=null&&base.alts[m])return Object.assign({},base.alts[m],{_base:base.name});
+  const g=exForGear(base);
+  return g===base?base:Object.assign({},g,{_base:base.name});
 }
+function coachKey(ex){return (ex&&ex._base)||(ex&&ex.name)}
 // ── EXTRA EXERCISES: add any PLAN exercise to a specific date ────────────────
 // S.dayExtra[ymd] = ["di:ei", ...] references into PLAN. Set data logs at
 // exercise index EXB+j so it can never collide with the day's own plan indices.
@@ -2252,6 +2315,31 @@ function weightCell(ex,cur,setter){
   // encodeURIComponent leaves single quotes alone, so setV(0,0,0,'weight',…)
   // would close the attribute's JS string and kill the handler silently.
   return`<select class="sinput" data-setter="${encodeURIComponent(setter)}" onchange="weightPick(this)" aria-label="kg" title="weight (kg)">${selOpts(opts,cur)}<option value="__other">Other…</option></select>`;
+}
+// Why a weight you wanted isn't on the list. The dropdown used to just skip the
+// number silently, which sent the user (and me) hunting a phantom bug when the
+// real cause was a handle weight typed as 4 instead of 2. Shown whenever the
+// saved value is off-grid — i.e. exactly when someone had to use "Other…".
+function whyNoWeight(ex,w){
+  w=+w; if(isNaN(w))return'';
+  const k=gearKind(ex);
+  const opts=weightOptsFor(ex);
+  if(!opts||!opts.length||opts.includes(w))return'';
+  if(k==='kb'){
+    const kbs=(S.gear.kbs||[]);
+    return kbs.length
+      ? `Your kettlebells on file: <b>${kbs.join(', ')} kg</b>. Add this one under Settings ▸ Equipment and it'll be offered here.`
+      : `No kettlebells on file yet — add yours under Settings ▸ Equipment.`;
+  }
+  if(k!=='db'&&k!=='bar')return'';
+  const bar=(k==='bar'), base=bar?(+S.gear.bar||0):(+S.gear.dbHandle||0);
+  const pair=!bar&&!isSingleImplement(ex);
+  const unit=bar?'bar':'handle';
+  if(w<base)return `${w} kg is less than the bare ${unit} (${base} kg).`;
+  const perEnd=+((w-base)/2).toFixed(2);
+  return `${w} kg needs <b>${perEnd} kg on each end</b> of ${pair?'both dumbbells':'the '+unit}`
+    +` — and your plates can't make ${perEnd} kg${pair?' four times over':' twice'}.`
+    +` Check the ${unit} weight and plate counts in Settings ▸ Equipment.`;
 }
 function weightPick(sel){
   const setter=decodeURIComponent(sel.dataset.setter||'');
@@ -2739,10 +2827,13 @@ function suggestFor(ex,di,ei){
       return{reps,weight,why};                          // 4-6 ease = mirror, no note
     }
   }
-  const c=coachMap()[ex.name], range=repRange(ex.reps);
+  const c=coachMap()[coachKey(ex)], range=repRange(ex.reps);
   let reps=range?range[1]:null, weight=null, why=null;
+  const loadableKind=['db','bar','kb'].includes(gearKind(ex));
   if(c){
-    weight=c.topW;
+    // Never carry a load across a swap into something that can't take it — a
+    // push-up standing in for a 14 kg bench press must not suggest 14 kg.
+    weight=loadableKind?c.topW:null;
     const e=c.avgEase;                          // how hard the whole session felt
     const base=(c.minReps!=null?c.minReps:c.bestReps);   // worst set, not best
     if(c.verdict==='up'&&c.grow==='reps'){      // reps are free, plates are a faff
@@ -2774,7 +2865,7 @@ function suggestFor(ex,di,ei){
 }
 // Compact badge for the collapsed exercise row: just the verdict + the number.
 function coachChipHTML(ex){
-  const c=coachMap()[ex.name];if(!c)return'';
+  const c=coachMap()[coachKey(ex)];if(!c)return'';
   const [lbl,icon,col]=COACH_META[c.verdict];
   const short=c.verdict==='up'?((c.grow==='weight'&&c.nextUp!=null)?`${c.nextUp} kg`:'+reps'):
               c.verdict==='down'?'ease off':c.verdict==='stale'?'restart':'hold';
@@ -2783,7 +2874,7 @@ function coachChipHTML(ex){
 }
 // Full advice line inside the opened card, right above the set rows.
 function coachNoteHTML(ex){
-  const c=coachMap()[ex.name];if(!c)return'';
+  const c=coachMap()[coachKey(ex)];if(!c)return'';
   const [lbl,icon,col]=COACH_META[c.verdict];
   return`<div class="ex-coachnote" style="--cc:${col}">
     <i class="ti ${icon}" aria-hidden="true"></i>
