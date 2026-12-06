@@ -2243,7 +2243,25 @@ function weightCell(ex,cur,setter){
   }
   const opts=weightOptsFor(ex);
   if(!opts||!opts.length)return`<input class="sinput" type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="${cur}" onchange="${setter}" title="weight (kg)">`;
-  return`<select class="sinput" onchange="${setter}" aria-label="kg" title="weight (kg)">${selOpts(opts,cur)}</select>`;
+  // ALWAYS offer "Other…". The option list is computed from a profile of the
+  // user's kit, which is a guess — reality wins. Without this, any gap between
+  // the profile and the actual rack leaves you unable to log the set you just
+  // did, mid-workout, with no way out. selOpts already keeps an off-grid value
+  // once saved, so a custom weight sticks and reappears next time.
+  // The setter rides in a data- attribute, NOT inline in the handler call:
+  // encodeURIComponent leaves single quotes alone, so setV(0,0,0,'weight',…)
+  // would close the attribute's JS string and kill the handler silently.
+  return`<select class="sinput" data-setter="${encodeURIComponent(setter)}" onchange="weightPick(this)" aria-label="kg" title="weight (kg)">${selOpts(opts,cur)}<option value="__other">Other…</option></select>`;
+}
+function weightPick(sel){
+  const setter=decodeURIComponent(sel.dataset.setter||'');
+  if(sel.value!=='__other'){try{new Function(setter).call(sel)}catch(e){}return}
+  const inp=document.createElement('input');
+  inp.className='sinput';inp.type='number';inp.inputMode='decimal';
+  inp.step='0.5';inp.min='0';inp.placeholder='kg';
+  inp.title='Any weight — saved and offered next time';
+  inp.setAttribute('onchange',setter);
+  sel.replaceWith(inp);inp.focus();
 }
 function bwAddWeight(btn){
   const inp=document.createElement('input');
