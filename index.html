@@ -177,6 +177,9 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .fs-how[open] .fs-how-s{border-radius:var(--r-md) var(--r-md) 0 0;color:var(--green)}
 .fs-how-b{padding:12px;background:var(--bg2);border-radius:0 0 var(--r-md) var(--r-md);margin-top:1px}
 .fs-how-b .howto-fold{margin:0 0 10px}
+.fs-how-next{margin-top:8px}
+.fs-how-next .fs-how-s{font-size:12px;background:none;border:0.5px solid var(--border);justify-content:flex-start}
+.fs-how-next .fs-how-b{background:var(--bg2);border:0.5px solid var(--border);border-top:none}
 /* "Up next" preview */
 .fs-nextrow{display:flex;align-items:center;gap:11px;margin-top:14px;padding:9px 11px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r-md);text-align:left}
 .fs-nextthumb{width:46px;height:46px;border-radius:8px;object-fit:contain;background:#fff;flex-shrink:0}
@@ -1564,12 +1567,13 @@ function sessTick(){
 // How-to inside guided mode. The list view folds this away behind the card, but
 // once you're in the session the card is gone — and mid-set is exactly when you
 // need to check a cue. Collapsed by default so it costs no height.
-function howToHTML(ex){
+function howToHTML(ex,mode){
   const steps=exStepsHTML(ex,true);
   const yt=encodeURIComponent(ex.name+' exercise form tutorial');
   if(!steps&&!ex.tip)return'';
-  return`<details class="fs-how">
-    <summary class="fs-how-s"><i class="ti ti-help-circle" aria-hidden="true"></i> How to do this${ex._sub?` (swapped for ${ex._sub})`:''}</summary>
+  const label=mode==='next'?`How to do ${ex.name}`:'How to do this';
+  return`<details class="fs-how${mode==='next'?' fs-how-next':''}">
+    <summary class="fs-how-s"><i class="ti ti-help-circle" aria-hidden="true"></i> ${label}${ex._sub?` (swapped for ${ex._sub})`:''}</summary>
     <div class="fs-how-b">
       ${steps||''}
       <a class="yt-btn" href="https://www.youtube.com/results?search_query=${yt}" target="_blank" rel="noopener">
@@ -1607,12 +1611,14 @@ function nextUpHTML(q,qi,ymd){
           c&&c.why?'' :''}${c&&c.verdict==='up'&&c.grow==='weight'?' — up from last time':''}</p>`;
     }
   }
+  // The how-to for what's COMING, reachable while you rest — the one stretch of
+  // the session where you have hands free to read it.
   return`<div class="fs-nextrow">${thumb}<div class="fs-nextxt">
       <p class="fs-nextlbl">Up next</p>
       <p class="fs-nextname">${nx.tag?`<span class="ex-tag">${nx.tag}</span> `:''}${ex.name}</p>
       <p class="fs-nextmeta">${detail} · ${ex.meta}</p>
       ${ahead}
-    </div></div>`;
+    </div></div>${howToHTML(ex,'next')}`;
 }
 // Hide the day pills / progress bar / done button while a session is running.
 function sessChrome(hide){
@@ -2625,6 +2631,39 @@ function collectHistory(){
   return byEx;
 }
 function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+// ── COMING BACK AFTER A LAYOFF ──────────────────────────────────────────────
+// Detraining is real and it is not symmetric: strength falls over weeks, and
+// connective tissue and technique re-adapt slower than muscle does. Telling
+// someone to resume at the exact load they last used 70 days ago — which this
+// did — is how people get hurt in their first week back. These cuts are
+// deliberately conservative; the weight comes back in a session or two anyway.
+function layoffCut(days){
+  if(days<14)return 0;
+  if(days<28)return .10;    // 2–4 weeks
+  if(days<56)return .20;    // 1–2 months
+  if(days<112)return .30;   // 2–4 months
+  return .45;               // 4 months+ — effectively starting again
+}
+function layoffLabel(days){
+  if(days>=365)return `over a year`;
+  if(days>=60)return `about ${Math.round(days/30)} months`;
+  if(days>=28)return `about ${Math.round(days/7)} weeks`;
+  return `${days} days`;
+}
+// The weight to come back at. NOT simply "largest option at or below target":
+// with coarse plates that overshoots badly — after a 45% cut from 10 kg the
+// only option at-or-below is 2 kg, an 80% drop, even though 6 kg is sitting
+// right there. So: pick the option CLOSEST to the target, refusing anything
+// below half the old load, and return null when nothing qualifies (then the
+// caller keeps the weight and cuts reps instead).
+function snapRestart(ex,topW,cut){
+  const opts=weightOptsFor(ex);
+  if(!opts||!opts.length||!(topW>0))return null;
+  const target=topW*(1-cut), floor=topW*0.5;
+  const ok=opts.filter(v=>v>0&&v>=floor&&v<topW);
+  if(!ok.length)return null;
+  return ok.reduce((best,v)=>Math.abs(v-target)<Math.abs(best-target)?v:best);
+}
 // One verdict for one exercise. Returns null when there is nothing logged.
 function coachFor(rec){
   const ex=rec.ex, kind=gearKind(ex);
@@ -2691,6 +2730,7 @@ function coachFor(rec){
   const nextDown=topW!=null?[...opts].reverse().find(v=>v<topW):null;
 
   let verdict='hold', advice='', grow=null;   // grow: 'reps' | 'weight' when up
+  let restartW=null, restartR=null;           // deloaded targets after a layoff
   if(live){
     // Mid-session: don't deliver a verdict for "next time" while today is still
     // running — report where this session stands and autoregulate the sets left.
@@ -2717,7 +2757,22 @@ function coachFor(rec){
       advice=`${leftTxt}${avgEase!=null?` at ease ${avgEase}`:''}. On track — keep ${topW!=null?topW+' kg':'this'} for the rest.`;
   }else if(stale>=14){
     verdict='stale';
-    advice=`Not logged for ${stale} days. Pick it back up at ${topW!=null?topW+' kg':'your last load'}${canLoad&&nextDown!=null?` (or ${nextDown} kg if it bites)`:''} before pushing.`;
+    const cut=layoffCut(stale), ago=layoffLabel(stale);
+    if(canLoad&&topW!=null){
+      const snapped=snapRestart(ex,topW,cut);
+      if(snapped!=null){
+        restartW=snapped;
+        advice=`${ago} since you last did this. Start at <b>${restartW} kg</b>, not the ${topW} kg you finished on, and stop 2–3 reps short for the first week or two — strength comes back fast, tendons don't.`;
+      }else{
+        restartR=Math.max(1,Math.round((minReps||(range?range[0]:8))*(1-cut)));
+        advice=`${ago} since you last did this. There's no sensible step down from ${topW} kg with your plates, so keep it but start at about <b>${restartR} reps</b> and stop well short of failure for the first week or two.`;
+      }
+    }else if(range){
+      restartR=Math.max(1,Math.round((minReps||range[0])*(1-cut)));
+      advice=`${ago} since you last did this. Start around <b>${restartR} reps</b> instead of ${minReps||range[0]}, and leave some in the tank for the first week or two.`;
+    }else{
+      advice=`${ago} since you last did this. Go easier than last time and stop well short of failure for the first week or two.`;
+    }
   }else if(avgEase==null||!range){
     verdict='hold';
     advice=range?'Log the ease slider so the app can tell you when to add weight.':'Timed or open-ended — add seconds or reps when it starts feeling easy.';
@@ -2787,7 +2842,7 @@ function coachFor(rec){
     if(needsRest)advice+=` You were resting ~${medRest}s against ${planRest}s — take it, the reps need it.`;
   }
   return{name:ex.name,kind,verdict,advice,grow,last,topW,bestReps,minReps,avgEase,band,nextUp,nextDown,
-    ceil:repCeiling(ex),planned,doneSets,missed,fade,live,regressed,
+    ceil:repCeiling(ex),planned,doneSets,missed,fade,live,regressed,restartW,restartR,
     medRest,planRest,restRatio,needsRest,sessions:logged.length,stale};
 }
 const COACH_META={up:['Add weight','ti-arrow-up-right','#1D9E75'],hold:['Hold','ti-equal','#8A8A85'],
@@ -2887,7 +2942,8 @@ function suggestFor(ex,di,ei){
       reps=range?range[0]:base;
       why='lighter';
     }else if(c.verdict==='stale'){              // back off after a layoff
-      reps=range?range[0]:base;
+      if(c.restartW!=null)weight=c.restartW;    // deloaded, NOT the old working weight
+      reps=c.restartR!=null?c.restartR:(range?range[0]:base);
       why='easing back in';
     }else{
       // HOLD: whether to chase a rep depends on how hard it felt, not just on the
@@ -2907,7 +2963,8 @@ function coachChipHTML(ex){
   const c=coachMap()[coachKey(ex)];if(!c)return'';
   const [lbl,icon,col]=COACH_META[c.verdict];
   const short=c.verdict==='up'?((c.grow==='weight'&&c.nextUp!=null)?`${c.nextUp} kg`:'+reps'):
-              c.verdict==='down'?'ease off':c.verdict==='stale'?'restart':'hold';
+              c.verdict==='down'?'ease off':
+              c.verdict==='stale'?(c.restartW!=null?`${c.restartW} kg`:c.restartR!=null?`${c.restartR} reps`:'restart'):'hold';
   return`<span class="ex-coach" style="color:${col};background:color-mix(in srgb,${col} 15%,transparent)"
     title="${lbl} — ${c.advice.replace(/<[^>]+>/g,'').replace(/"/g,'&quot;')}"><i class="ti ${icon}" aria-hidden="true"></i>${short}</span>`;
 }
