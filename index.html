@@ -185,6 +185,9 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .fs-nextxt{min-width:0}
 .fs-nextlbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin:0}
 .fs-nextname{font-size:13.5px;font-weight:600;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-nextplan{display:flex;align-items:center;gap:5px;margin:6px 0 0;font-size:11.5px;color:var(--text2);line-height:1.35}
+.fs-nextplan i{color:var(--cc,var(--green));font-size:14px;flex-shrink:0}
+.fs-nextplan b{color:var(--cc,var(--green));font-weight:700;font-variant-numeric:tabular-nums}
 .fs-nextmeta{font-size:11.5px;color:var(--text3);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* deliberately quiet: it sits under your thumb and skipping rest is not the
    intended action — the countdown advances on its own */
@@ -1584,10 +1587,31 @@ function nextUpHTML(q,qi,ymd){
   const thumb=src?`<img class="fs-nextthumb" src="${src}" alt="" loading="lazy" decoding="async">`
     :`<span class="fs-nextthumb fs-nextthumb-x"><i class="ti ti-barbell" aria-hidden="true"></i></span>`;
   const detail=nx.kind==='circuit'?`round ${nx.round} of ${nx.rounds}`:`set ${nx.s+1}`;
+  // When the next entry is a DIFFERENT exercise, bring its recommendation
+  // forward into the rest period — that's the only moment you can act on it,
+  // while there's still time to change the plates before you pick them up.
+  // Only on a change of exercise: repeating it every set would be noise, and
+  // the note for the exercise you're on is already on screen.
+  const cur=q[qi];
+  let ahead='';
+  if(!cur||cur.ei!==nx.ei){
+    const sug=suggestFor(ex,ymdDow(ymd),nx.ei);
+    const c=coachMap()[coachKey(ex)];
+    const bits=[];
+    if(sug.reps!=null)bits.push(`${sug.reps} reps`);
+    if(sug.weight!=null&&sug.weight!=='')bits.push(gearKind(ex)==='body'?`+${sug.weight} kg`:`${sug.weight} kg`);
+    if(bits.length){
+      const col=c?(COACH_META[c.verdict]||[])[2]:null;
+      ahead=`<p class="fs-nextplan"${col?` style="--cc:${col}"`:''}>
+        <i class="ti ti-target-arrow" aria-hidden="true"></i> Start at <b>${bits.join(' · ')}</b>${
+          c&&c.why?'' :''}${c&&c.verdict==='up'&&c.grow==='weight'?' — up from last time':''}</p>`;
+    }
+  }
   return`<div class="fs-nextrow">${thumb}<div class="fs-nextxt">
       <p class="fs-nextlbl">Up next</p>
       <p class="fs-nextname">${nx.tag?`<span class="ex-tag">${nx.tag}</span> `:''}${ex.name}</p>
       <p class="fs-nextmeta">${detail} · ${ex.meta}</p>
+      ${ahead}
     </div></div>`;
 }
 // Hide the day pills / progress bar / done button while a session is running.
