@@ -2622,7 +2622,16 @@ function coachFor(rec){
   const range=repRange(ex.reps);
   const stale=daysBetween(last,ymdLocal(new Date()));
   // Sets you planned vs sets you actually logged — skipping is information.
-  const planned=ex.sets||reps.length, doneSets=reps.length, missed=Math.max(0,planned-doneSets);
+  // A set counts as COMPLETED if you marked it done, or if it has reps. Counting
+  // only reps-logged sets meant the set you had just finished looked skipped
+  // until you typed into it — so on the LAST set the Coach announced "2 of 3
+  // done, cut the weight for the rest" when the workout was already over.
+  // The `done` flag is the authoritative "I did this"; reps are optional data,
+  // and the reps fallback keeps older history (logged before guided mode set
+  // the flag) from reading as a pile of skipped sets.
+  const allSets=Object.values(rec.days[last]);
+  const doneSets=allSets.filter(s=>s.done===true||(s.reps!==''&&s.reps!=null)).length;
+  const planned=ex.sets||doneSets||reps.length, missed=Math.max(0,planned-doneSets);
   // Did the reps fade across the session? Big fade = the load is near your limit.
   const fade=(reps.length>1)?(reps[0]-reps[reps.length-1]):0;
   // Trend across the previous sessions at this exercise — the "journey" part.
@@ -2669,7 +2678,13 @@ function coachFor(rec){
       verdict='up';
       advice=`${leftTxt}. Last set was effortless at ${lastReps} reps — go to <b>${nextUp} kg</b> for the rest.`;
     }else if(range&&minReps!=null&&minReps<range[0])
-      advice=`${leftTxt}. Reps already under ${range[0]} — ${canLoad&&nextDown!=null?`drop to <b>${nextDown} kg</b>`:'cut the weight or the reps'} for the rest.`;
+      // "cut the weight" is nonsense on a push-up — name what there is to cut,
+      // and keep each branch a whole sentence so none of them read "rest longer
+      // for the rest".
+      advice=`${leftTxt}. Reps already under ${range[0]} — ${
+        (canLoad&&nextDown!=null)?`drop to <b>${nextDown} kg</b> for the rest.`
+        : canLoad?'take some weight off for the rest.'
+        : 'take longer rests and expect fewer reps on what is left.'}`;
     else if(fade>=3)
       advice=`${leftTxt}. Reps fading (${reps[0]}→${reps[reps.length-1]}) — hold ${topW!=null?topW+' kg':'this'} and take the full rest.`;
     else if(avgEase!=null&&avgEase<=3)
