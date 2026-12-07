@@ -2594,6 +2594,30 @@ const SETKEY=/^(\d{4}-\d{2}-\d{2})_d(\d+)e(\d+)s(\d+)_(reps|weight|ease|done|sec
 // The user's own plate granularity decides (b): +2 kg on a 6 kg dumbbell is +33%
 // and wrecks the set; the same +2 kg at 24 kg is +8% and is basically free.
 const CHEAP_JUMP=0.10;   // ≤10% heavier counts as a cheap, worth-it plate change
+// HOW HARD IS IT TO CHANGE THE LOAD? Not every implement is equal, and the app
+// shouldn't advise a swap the user physically can't make.
+//   'fixed' — impossible. One 8 kg kettlebell cannot be reloaded, full stop.
+//   'plates'— possible but slow: unscrew the collars, swap plates, re-tighten.
+//             Fine to plan between sessions, unreasonable in the middle of one.
+//   'swap'  — grab a different bell/band. Quick enough to do mid-session.
+function loadChange(ex){
+  const k=gearKind(ex), opts=weightOptsFor(ex)||[];
+  if(k==='kb'){
+    const n=(S.gear.kbs||[]).filter(v=>+v>0).length;
+    return n>1?{can:true,cost:'swap',noun:'kettlebell'}:{can:false,cost:'fixed',noun:'kettlebell'};
+  }
+  if(k==='band'){
+    const n=(S.gear.bands||[]).filter(Boolean).length;
+    return n>1?{can:true,cost:'swap',noun:'band'}:{can:false,cost:'fixed',noun:'band'};
+  }
+  if(k==='db'||k==='bar')
+    return {can:opts.length>1,cost:'plates',noun:k==='bar'?'bar':'dumbbells'};
+  if(k==='body')
+    return {can:(+S.gear.vest>0),cost:'plates',noun:'vest'};
+  return {can:false,cost:'fixed',noun:''};
+}
+// Mid-session, only a 'swap' is quick enough to be worth interrupting a set for.
+function canSwapMidSession(ex){const lc=loadChange(ex);return lc.can&&lc.cost==='swap'}
 function repCeiling(ex){
   const rg=repRange(ex.reps);if(!rg)return null;
   const k=gearKind(ex);
@@ -2667,8 +2691,13 @@ function snapRestart(ex,topW,cut){
 // One verdict for one exercise. Returns null when there is nothing logged.
 function coachFor(rec){
   const ex=rec.ex, kind=gearKind(ex);
+  // Only sessions that have actually HAPPENED. The calendar lets you open any
+  // date, including a future one, and a single set logged ahead of time would
+  // otherwise become "your most recent session" — making `live` false all day,
+  // `stale` negative, and every suggestion key off work you haven't done yet.
+  const _today=ymdLocal(new Date());
   const logged=Object.keys(rec.days).sort()
-    .filter(y=>Object.values(rec.days[y]).some(s=>s.reps!==''&&s.reps!=null));
+    .filter(y=>y<=_today&&Object.values(rec.days[y]).some(s=>s.reps!==''&&s.reps!=null));
   if(!logged.length)return null;
   const last=logged[logged.length-1];
   const sets=Object.values(rec.days[last]).filter(s=>s.reps!==''&&s.reps!=null);
@@ -2740,15 +2769,22 @@ function coachFor(rec){
       &&canLoad&&nextUp!=null&&topW>0&&(nextUp-topW)/topW<=0.25;
     if(tooLight){
       verdict='up';
-      advice=`${leftTxt}. Last set was effortless at ${lastReps} reps — go to <b>${nextUp} kg</b> for the rest.`;
-    }else if(range&&minReps!=null&&minReps<range[0])
-      // "cut the weight" is nonsense on a push-up — name what there is to cut,
-      // and keep each branch a whole sentence so none of them read "rest longer
-      // for the rest".
-      advice=`${leftTxt}. Reps already under ${range[0]} — ${
-        (canLoad&&nextDown!=null)?`drop to <b>${nextDown} kg</b> for the rest.`
-        : canLoad?'take some weight off for the rest.'
-        : 'take longer rests and expect fewer reps on what is left.'}`;
+      advice=canSwapMidSession(ex)
+        ? `${leftTxt}. Last set was effortless at ${lastReps} reps — go to <b>${nextUp} kg</b> for the rest.`
+        : `${leftTxt}. Last set was effortless at ${lastReps} reps — push the reps on what's left, and start at <b>${nextUp} kg</b> next time rather than re-stacking mid-workout.`;
+    }else if(range&&minReps!=null&&minReps<range[0]){
+      // Mid-set the honest advice is "do fewer reps" — that costs nothing and is
+      // always possible. A load change is mentioned only as an aside, and only
+      // when there is actually a lighter option to change to.
+      // NB these are `const`s, so this branch MUST keep its braces — the rest of
+      // this if/else chain is brace-less and a lexical declaration can't be the
+      // body of an `if`.
+      const lcl=loadChange(ex);
+      const alt=(canLoad&&nextDown!=null)
+        ? (lcl.cost==='swap'?` Or drop to <b>${nextDown} kg</b>.`:` Or drop to ${nextDown} kg if you can face changing the ${lcl.noun}.`)
+        : '';
+      advice=`${leftTxt}. Reps already under ${range[0]} — shorten the sets that are left and take the full rest.${alt}`;
+    }
     else if(fade>=3)
       advice=`${leftTxt}. Reps fading (${reps[0]}→${reps[reps.length-1]}) — hold ${topW!=null?topW+' kg':'this'} and take the full rest.`;
     else if(avgEase!=null&&avgEase<=3)
@@ -2812,7 +2848,10 @@ function coachFor(rec){
       advice=`${earned}. Next plate up is ${nextUp} kg (+${Math.round(jump*100)}%) — too big a step yet. Add a rep a session to ${ceil}, then jump.`;
     }else if(canLoad){
       grow='reps';
-      advice=`${earned}, but ${topW} kg is the heaviest your plates build for this. Keep adding reps, or slow the lowering to 3 s.`;
+      const lcm=loadChange(ex);
+      advice=lcm.cost==='fixed'
+        ? `${earned}. Your ${lcm.noun} is ${topW} kg and there's nothing heavier, so reps ARE the progression here — keep adding them, and slow the lowering to 3 s to make them harder.`
+        : `${earned}, but ${topW} kg is the heaviest your plates build for this. Keep adding reps, or slow the lowering to 3 s.`;
     }else if(kind==='body'){
       grow=(ceil!=null&&minReps!=null&&minReps>=ceil)?'weight':'reps';
       advice=grow==='weight'
@@ -2883,12 +2922,14 @@ function suggestFor(ex,di,ei){
       // Ease is a GRADED input, not just a panic switch at the bottom. 0-3 brutal,
       // 4-6 about right (mirror), 7-8 comfortable, 9-10 you left reps in the tank.
       if(under||(ease!=null&&ease<=3)){
-        // Stripping plates mid-workout is as disruptive as adding them, so a mild
-        // miss just shortens the next set. Only a real collapse (well under the
-        // range, or ease ≤1) is worth changing the load for.
+        // Mid-set, changing the load is the LAST resort, not the first. With
+        // spinlock plates it means unscrewing collars and re-stacking; with a
+        // single 8 kg kettlebell it's simply impossible. So only offer a load
+        // change here when the implement can be SWAPPED quickly (a second bell,
+        // another band) — otherwise shorten the set, which is always available.
         const collapsed=(rg&&reps<rg[0]*0.7)||(ease!=null&&ease<=1);
         const k2=gearKind(ex);
-        const opts=(k2==='db'||k2==='bar'||k2==='kb')?(weightOptsFor(ex)||[]):[];
+        const opts=canSwapMidSession(ex)?(weightOptsFor(ex)||[]):[];
         const down=(weight!=null&&!isNaN(+weight))?[...opts].reverse().find(v=>v<+weight):null;
         if(collapsed&&down!=null&&+weight>0&&(+weight-down)/+weight<=0.3){
           weight=down;                                  // modest step down, and the
@@ -2904,8 +2945,10 @@ function suggestFor(ex,di,ei){
         // Effortless at the top. Mid-workout a plate change is the most disruptive
         // thing we can ask for, so only do it once reps have genuinely run out —
         // or when the next plate is a cheap step. Otherwise just ask for more reps.
-        const ceil=repCeiling(ex), k3=gearKind(ex);
-        const opts3=(k3==='db'||k3==='bar'||k3==='kb')?(weightOptsFor(ex)||[]):[];
+        // Same rule upward: a set that felt effortless earns more reps now and
+        // more weight NEXT session, unless the bell/band can just be swapped.
+        const ceil=repCeiling(ex);
+        const opts3=canSwapMidSession(ex)?(weightOptsFor(ex)||[]):[];
         const up=(weight!=null&&!isNaN(+weight))?opts3.find(v=>v>+weight):null;
         const jump=(up!=null&&+weight>0)?(up-+weight)/+weight:null;
         if(up!=null&&((ceil!=null&&reps>=ceil)||(jump!=null&&jump<=CHEAP_JUMP))){
