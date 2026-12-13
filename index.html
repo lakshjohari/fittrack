@@ -411,6 +411,8 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .light-note{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border-radius:var(--r-md);background:var(--bg2);border-left:2.5px solid var(--accent);font-size:12px;line-height:1.45;color:var(--text2)}
 .light-note i{color:var(--accent);font-size:16px;flex-shrink:0;margin-top:1px}
 .light-note b{color:var(--text)}
+.day-info{border-left-color:var(--amber,#F59E0B)}
+.day-info i{color:var(--amber,#F59E0B)}
 /* Coach badge on an exercise card + full note inside the opened card */
 .ex-coach{display:inline-flex;align-items:center;gap:3px;margin-left:7px;padding:1px 7px 1px 5px;border-radius:var(--r-pill);font-size:10px;font-weight:700;letter-spacing:-.01em;vertical-align:1px;white-space:nowrap}
 .ex-coach i{font-size:12px}
@@ -448,6 +450,7 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .gear-sub{padding:0 0 12px 29px}
 .gear-sublbl{display:block;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;font-weight:700}
 .gear-flaghint{padding-left:29px;margin:-6px 0 9px}
+.gear-quick{display:block;margin-top:6px;padding:6px 11px;border:0.5px dashed var(--border2);border-radius:var(--r-md);background:none;color:var(--green);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .goal-pick{margin-top:16px}
 .goal-opts{display:flex;gap:9px;margin-top:6px}
 .goal-opt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg2);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
@@ -1174,7 +1177,92 @@ const SAT_V3={day:'Sat',name:'Legs & Core',focus:'Second leg day · Abs · Rope'
      {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast, hips low'}]},
   ]};
 const PLAN_CUTOVER_V3='2026-12-07';   // next Monday: this week finishes on v2
-const PLAN=PLAN_V2.map((d,i)=>i===2?WED_V3:(i===5?SAT_V3:d));
+const PLAN_V3=PLAN_V2.map((d,i)=>i===2?WED_V3:(i===5?SAT_V3:d));
+// ── PLAN v5 (cutover 2026-12-14) ────────────────────────────────────────────
+// Driven by new kit (pull-up bar, kg-labelled bands, 2nd gripper) plus two
+// outside sources the user shared: a movement-pattern PDF and a dumbbell video.
+// Four pattern gaps closed: vertical pull, loaded carry, anti-rotation, and the
+// frontal plane (everything before this moved only forwards and back).
+// Power also moves to the FRONT of leg day — jumping while wrecked trains
+// fatigue, not power. v5 is DERIVED from v3; never re-type a plan version.
+// NOTE: there is no v4 — that label belonged to the mockup only.
+const TUE_V5={day:'Tue',name:'Pull',focus:'Vertical pull · Back · Biceps · Grip',type:'strength',
+  blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
+          {label:'Superset pair',note:'alternate A1/A2 · rest 45s',count:2,kind:'superset'},
+          {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 60s/round',count:3,kind:'circuit'}],
+  exercises:[
+   {name:'Pull-up',meta:'Pull-up bar',sets:3,reps:'5–10',anim:'chinup',rest:'90s',tip:'Chest to the bar, no kipping — the one lift nothing else replaces',
+    steps:['Hang from the bar, hands just outside shoulder width, palms facing away.','Pull your shoulder blades down and back before your arms do anything.','Drive your elbows to your ribs until your chin clears the bar.','Lower all the way under control — the stretch at the bottom is the point.','Too hard? Loop a band under your feet, or jump up and lower as slowly as you can.'],
+    // NOT a bent-over row: that is already the next exercise, so the fallback
+    // would show the same movement twice. A band pulldown keeps it vertical.
+    alts:[{name:'Band lat pulldown',meta:'Band',sets:3,reps:'12–15',anim:'pullover',rest:'90s',tip:'No bar — anchor high and pull down to your chest',
+      steps:['Anchor a band above head height — a door top, a hook, the bar itself.','Kneel or stand far enough back to feel tension with arms overhead.','Pull your elbows down and in toward your ribs, squeezing the lats.','Let it return slowly, all the way to a full stretch overhead.','Step further away or move to a heavier band to make it harder.']}]},
+   {name:'Bent-over row',meta:'Dumbbells',sets:4,reps:'8–12',anim:'row',rest:'90s',tip:'Hinge 45°, pull elbows to hip',alts:[
+     {name:'Backpack bent-over row',meta:'Loaded backpack',sets:4,reps:'10–12',anim:'row',rest:'90s',tip:'Load a backpack instead of dumbbells'}]},
+   {name:'Kettlebell row',meta:'Kettlebell',sets:3,reps:'10 each side',anim:'kbrow',rest:'75s',tip:'One bell — all reps one side, then switch'},
+   {name:'Dumbbell pullover',meta:'Dumbbell + bench',sets:3,reps:'10–12',anim:'pullover',rest:'45s',tip:'Big lat stretch overhead, ribs down'},
+   {name:'Rear delt fly',meta:'Dumbbells',sets:3,reps:'12–15',anim:'rearfly',rest:'45s',tip:'Hinge forward, fly wide'},
+   {name:'Bicep curl',meta:'Dumbbells',sets:3,reps:'10–12',anim:'curl',rest:'60s',tip:'Full range, no swinging'},
+   {name:'Hammer curl',meta:'Dumbbells',sets:3,reps:'10–12',anim:'hammer',rest:'60s',tip:'Neutral grip, slow eccentric'},
+   {name:'Hand gripper squeeze',meta:'Hand gripper',sets:3,reps:'15–20 each hand',anim:'gripper',rest:'45s',tip:'Full close, 1s squeeze, slow open',
+    steps:['Hold the gripper so the handles sit across your palm and fingers.','Squeeze fully closed — aim to touch the handles together.','Hold for a second, then open slowly under control.','Finish all reps, then switch hands.','Own two grippers? Pick which one under Equipment so the app tracks them apart.']},
+  ]};
+const WED_V5={day:'Wed',name:'Legs',focus:'Power · Quads · Hamstrings · Glutes',type:'strength',
+  blocks:[{label:'Power — while fresh',note:'full recovery · rest 90s',count:2,kind:'straight'},
+          {label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
+          {label:'Finisher',note:'rest 45s',count:1,kind:'straight'}],
+  exercises:[
+   {name:'Broad jump',meta:'Bodyweight',sets:3,reps:'4',anim:'jumpsquat',rest:'90s',tip:'Chase distance, land soft — quality over burn',
+    steps:['Stand with feet hip-width, arms back, hips loaded like a spring.','Swing the arms and jump forward as far as you can.','Land on both feet with bent knees, absorbing quietly.','Walk back and reset fully — this is a power lift, not conditioning.','Stop the set the moment the distance drops off.']},
+   {name:'Jump squat',meta:'Bodyweight',sets:3,reps:'5',anim:'jumpsquat',rest:'90s',tip:'Explode up, land soft — fresh legs only'},
+   {name:'Kettlebell goblet squat',meta:'Kettlebell',sets:4,reps:'10–15',anim:'kbgoblet',rest:'90s',tip:'Bell at chest, sit back deep',alts:[
+     {name:'Reverse lunge',meta:'Bodyweight',sets:4,reps:'12 each leg',anim:'lunge',rest:'90s',tip:'No equipment — step back, front knee to 90°'}]},
+   {name:'Romanian deadlift',meta:'Dumbbells',sets:4,reps:'10–12',anim:'rdl',rest:'90s',tip:'Hinge until hamstring stretch',alts:[
+     {name:'Glute bridge',meta:'Bodyweight',sets:4,reps:'15–20',anim:'bridge',rest:'90s',tip:'No equipment — drive hips up, squeeze'}]},
+   {name:'Bulgarian split squat',meta:'Dumbbells + bench',sets:3,reps:'10 each leg',anim:'splitsq',rest:'90s',tip:'Rear foot on the bench, torso tall',alts:[
+     {name:'Split squat',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'splitsqbw',rest:'90s',tip:'No equipment — long stance, back knee to the floor'}]},
+   {name:'Calf raises',meta:'Bodyweight / DB',sets:4,reps:'20–25',anim:'calf',rest:'45s',tip:'Full range, pause top & bottom'},
+  ]};
+const FRI_V5={day:'Fri',name:'Upper',focus:'Full upper · Vertical pull · Grip',type:'strength',
+  blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
+          {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 60s/round',count:4,kind:'circuit'}],
+  exercises:[
+   {name:'Chin-up',meta:'Pull-up bar',sets:3,reps:'5–10',anim:'chinup',rest:'90s',tip:'Palms toward you — the best biceps builder you own',
+    steps:['Hang with palms facing you, hands about shoulder width.','Set the shoulder blades down before pulling.','Pull until your chin clears the bar, elbows tight to your sides.','Lower slowly and completely.','Too hard? Band under the feet, or lower yourself as slowly as possible from the top.'],
+    alts:[{name:'Concentration curl',meta:'Dumbbell + bench',sets:3,reps:'10–12 each',anim:'concurl',rest:'90s',tip:'No bar — elbow on inner thigh, full range'}]},
+   {name:'Arnold press',meta:'Dumbbells + bench',sets:3,reps:'8–12',anim:'arnold',rest:'90s',tip:'Seated — rotate palms on the way up'},
+   {name:'Kettlebell press',meta:'Kettlebell',sets:3,reps:'8–10 each side',anim:'kbpress',rest:'75s',tip:'Rack it, brace, press strict'},
+   {name:'Single-arm row',meta:'Dumbbell + bench',sets:3,reps:'10–12 each',anim:'row',rest:'60s',tip:'Knee and hand on the bench, full pull'},
+   {name:'Push-ups',meta:'Bodyweight',sets:3,reps:'12–20',anim:'pushup',rest:'60s',tip:'Near-failure each set, perfect form'},
+   {name:'Overhead tricep extension',meta:'Dumbbell',sets:3,reps:'10–12',anim:'extension',rest:'60s',tip:'Keep upper arms still'},
+   {name:'Hand gripper squeeze',meta:'Hand gripper',sets:3,reps:'15–20 each hand',anim:'gripper',rest:'45s',tip:'Full close, 1s squeeze, slow open'},
+  ]};
+const SAT_V5={day:'Sat',name:'Legs & Core',focus:'Second leg day · Waist · Carry',type:'cardio',
+  info:'Core work builds the muscle under the love handles — it does not burn the fat on top of them, and nothing can target fat by area. These four are chosen to make the waist <b>stronger and tighter</b> rather than thicker: heavy loaded side bends would do the opposite. The fat itself comes off through the kitchen and the rope.',
+  blocks:[{label:'Legs — straight sets',note:'finish all sets · rest 75s',count:3,kind:'straight'},
+          {label:'Core — brace, don\'t crunch',note:'finish all sets · rest 45s',count:4,kind:'straight'},
+          {label:'Rope finisher',note:'3 × 60s · rest 45s',count:1,kind:'straight'}],
+  exercises:[
+   {name:'Single-leg RDL',meta:'Dumbbell',sets:3,reps:'10 each side',anim:'slrdl',rest:'75s',tip:'Hinge, square hips, feel the hamstring'},
+   {name:'Lateral lunge to overhead press',meta:'Dumbbells',sets:3,reps:'8 each side',anim:'lunge',rest:'75s',tip:'Step wide — the only sideways loading in your week',
+    steps:['Hold a dumbbell at each shoulder, feet together.','Step wide to one side and sit back into that hip, keeping the other leg straight.','Push hard off the bent leg to return to standing.','As you come up, press both dumbbells overhead.','Lower them and repeat to the same side, then switch.'],
+    alts:[{name:'Reverse lunge',meta:'Bodyweight',sets:3,reps:'12 each leg',anim:'lunge',rest:'75s',tip:'No dumbbells — step back, front knee to 90°'}]},
+   {name:'Kettlebell swing',meta:'Kettlebell',sets:4,reps:'15–20',anim:'kbswing',rest:'75s',tip:'Snap the hips — it is a hinge, not a squat'},
+   {name:'Hanging knee raise',meta:'Pull-up bar',sets:3,reps:'10–15',anim:'hipraise',rest:'45s',tip:'No swinging — curl the hips, don\'t just lift the legs',
+    steps:['Hang from the bar, shoulders active, legs together.','Curl your knees up toward your chest by rounding the lower back slightly.','Pause at the top where your hips have actually tucked.','Lower slowly and stop any swing before the next rep.','Too easy? Straighten the legs. Too hard? Raise one knee at a time.'],
+    alts:[{name:'Lying hip raise',meta:'Bodyweight',sets:3,reps:'12–15',anim:'hipraise',rest:'45s',tip:'No bar — curl hips up off the floor, lower slow'}]},
+   {name:'Side plank',meta:'Bodyweight',sets:3,reps:'30–45s each side',anim:'sideplank',rest:'45s',tip:'Straight line ankle to ear — this is the waist exercise',
+    steps:['Lie on one side, elbow under the shoulder, feet stacked.','Lift the hips so your body makes one straight line.','Do not let the top hip roll forward or the bottom hip sag.','Hold, breathing normally, then switch sides.','Too hard? Drop to the bottom knee. Too easy? Reach the top arm under and through.']},
+   {name:'Pallof press',meta:'Band',sets:3,reps:'10 each side',anim:'twist',rest:'45s',tip:'Stand side-on and refuse to rotate — that is the whole exercise',
+    steps:['Anchor the band at chest height — a door, a post, the bar.','Stand side-on, feet planted, and hold the handle at your chest with both hands.','Press straight out in front of you. The band will try to twist you.','Resist completely: hips and shoulders stay square.','Bring it back to your chest, finish the reps, then turn around.'],
+    alts:[{name:'Kneeling dumbbell halo',meta:'Dumbbell',sets:3,reps:'10 each way',anim:'twist',rest:'45s',tip:'No band — circle the bell around your head, ribs locked down'}]},
+   {name:'Suitcase carry',meta:'Dumbbell',sets:3,reps:'30s each side',anim:'row',rest:'45s',tip:'One heavy bell, one side — walk tall and do not lean',
+    steps:['Pick up one dumbbell in one hand, nothing in the other.','Stand tall: shoulders level, ribs down, no leaning away from the weight.','Walk slowly and deliberately for the full time.','Your side abs are working to stop you tipping — that is the point.','Swap hands and repeat. Go heavier before you go longer.']},
+   {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Wrists spin the rope, stay on the balls of your feet',alts:[
+     {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast, hips low'}]},
+  ]};
+const PLAN_CUTOVER_V5='2026-12-14';   // next Monday: this week finishes on v3
+const PLAN=PLAN_V3.map((d,i)=>i===1?TUE_V5:i===2?WED_V5:i===4?FRI_V5:i===5?SAT_V5:d);
 const LIGHT_CORE=PLAN.findIndex(p=>p.name==='Light · Core');
 const LIGHT_BACK=PLAN.findIndex(p=>p.name==='Light · Back');
 
@@ -1755,6 +1843,7 @@ function renderWorkout(){
       </div>
       ${planRow}${dayChips}${extra.bar||''}
       ${D.light?`<div class="light-note"><i class="ti ti-feather" aria-hidden="true"></i><div><b>Easy day.</b> Stop every set at ease 6 with reps left over. This is for momentum, not progress — it is left out of your Coach history so it can't drag your real loads down.</div></div>`:''}
+      ${D.info?`<div class="light-note day-info"><i class="ti ti-bulb" aria-hidden="true"></i><div>${D.info}</div></div>`:''}
     </div>`;
 
   const pane=document.getElementById('workoutPane');
@@ -1991,7 +2080,14 @@ function setV(di,ei,si,f,v){S.sets[K(di,ei,si,f)]=v;save()}
 // user buys plates or collars they edit one screen and all the pickers correct
 // themselves. (Before 2026-12-01 this was a fixed 2–60 kg list, most of which
 // the user could not actually load.)
-const GEAR_DEF={dbHandle:2,bar:5,plates:{'5':4,'3':10,'2':6},kbs:[8],vest:15,collars:false,bands:[],
+// bands: [{n:'Yellow',kg:4.5}, …]. They were a bare name list until 2026-12-13,
+// when the user's set turned out to be printed in kg — so a band is now a real
+// trackable load the Coach can progress, not just a colour. A band with kg:null
+// still works and falls back to the old name-picker behaviour.
+// grippers: same idea. Owning TWO of different strengths would otherwise read as
+// a regression the moment you pick up the harder one.
+const GEAR_DEF={dbHandle:2,bar:5,plates:{'5':4,'3':10,'2':6},kbs:[8],vest:15,collars:false,
+  bands:[],grippers:[],
   // `own` is the general equipment checklist (2026-12-02). Anything absent here
   // is treated as NOT owned, so exercises needing it fall back to their `alts`.
   // The original owner's kit is the default so their setup survives the upgrade.
@@ -2007,7 +2103,8 @@ const GEAR_CATALOG=[
   {k:'kettlebell',n:'Kettlebells',i:'ti-kettlebell',f:'kbs',ft:'list',fl:'Weights in kg',h:'comma separated, e.g. 8, 12'},
   {k:'bench',    n:'Bench',    i:'ti-bed',ft:'flag',h:'flat bench — presses, rows, split squats'},
   {k:'pullupbar',n:'Pull-up bar',i:'ti-arrow-bar-up',ft:'flag',h:'unlocks the only true vertical pull'},
-  {k:'bands',    n:'Resistance bands',i:'ti-line',f:'bands',ft:'names',fl:'Name them however you tell them apart',h:'the app only needs them to be consistent, not labelled in kg'},
+  {k:'bands',    n:'Resistance bands',i:'ti-line',f:'bands',ft:'names',fl:'Colour and kg, e.g. Yellow 4.5',h:'with a kg the Coach progresses them like any other weight; a bare name still works',quick:'bands'},
+  {k:'gripper2', n:'Second hand gripper',i:'ti-hand-click',f:'grippers',ft:'names',fl:'Name and rating, e.g. Black 30',h:'only needed if you own more than one — otherwise grip is reps-only'},
   {k:'vest',     n:'Weighted vest',i:'ti-shirt',f:'vest',ft:'qty',fl:'Max load (kg)'},
   {k:'rope',     n:'Skipping rope',i:'ti-wind',ft:'flag'},
   {k:'gripper',  n:'Hand gripper',i:'ti-hand-click',ft:'flag',h:'fixed resistance — progress is reps'},
@@ -2046,8 +2143,16 @@ function ensureGear(){
   S.gear.plates=Object.assign({},GEAR_DEF.plates,S.gear.plates||{});
   S.gear.own=Object.assign({},GEAR_DEF.own,S.gear.own||{});
   if(!Array.isArray(S.gear.kbs))S.gear.kbs=GEAR_DEF.kbs.slice();
+  if(!Array.isArray(S.gear.grippers))S.gear.grippers=[];
+  // migrate the old bare-string band list to {n,kg}
   if(!Array.isArray(S.gear.bands))S.gear.bands=[];
+  S.gear.bands=S.gear.bands.map(b=>typeof b==='string'?{n:b,kg:null}:b).filter(b=>b&&b.n);
 }
+// Bands that carry a known resistance, lightest first.
+function bandKgs(){ensureGear();
+  return S.gear.bands.filter(b=>+b.kg>0).map(b=>+b.kg).sort((a,b)=>a-b)}
+function bandNameFor(kg){ensureGear();
+  const b=S.gear.bands.find(x=>+x.kg===+kg);return b?b.n:''}
 function hasGear(k){ensureGear();return !!S.gear.own[k]}
 // What an exercise NEEDS, read off its equipment label (no per-exercise data to
 // maintain across three plan versions). Bodyweight moves need nothing.
@@ -2116,6 +2221,12 @@ function weightOptsFor(ex){
   if(k==='kb')return (S.gear.kbs||[]).slice().sort((a,b)=>a-b);
   if(k==='bar')return loadable(+S.gear.bar||0,2);
   if(k==='db')return loadable(+S.gear.dbHandle||0,isSingleImplement(ex)?2:4);
+  // A band set printed in kg is a real load ladder — progress it like any other.
+  if(k==='band'){const kgs=bandKgs();return kgs.length?kgs:null}
+  // Grippers only need picking apart once you own more than one; a single
+  // fixed gripper stays reps-only (see weightCell).
+  if(k==='gripper'){const g=(S.gear.grippers||[]).filter(x=>+x.kg>0).map(x=>+x.kg).sort((a,b)=>a-b);
+    return g.length>1?g:null}
   return null;
 }
 // ── EQUIPMENT SCREEN ─────────────────────────────────────────────────────────
@@ -2128,7 +2239,14 @@ function gearSet(path,val){
   ensureGear();
   if(path.indexOf('plate:')===0)S.gear.plates[path.slice(6)]=Math.max(0,Math.round(+val||0));
   else if(path==='kbs')S.gear.kbs=String(val).split(',').map(s=>+s.trim()).filter(n=>n>0).sort((a,b)=>a-b);
-  else if(path==='bands')S.gear.bands=String(val).split(',').map(s=>s.trim()).filter(Boolean);
+  else if(path==='bands'||path==='grippers'){
+    // "Yellow 4.5, Blue 6.8" → [{n:'Yellow',kg:4.5}, …]. A bare name keeps kg
+    // null, which falls back to picking by name.
+    S.gear[path]=String(val).split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+      const m=s.match(/^(.*?)[\s:]*(\d+(?:\.\d+)?)\s*(?:kg)?$/i);
+      return m&&m[1].trim()?{n:m[1].trim(),kg:+m[2]}:{n:s,kg:null};
+    });
+  }
   else if(path==='collars')S.gear.collars=!!val;
   else S.gear[path]=Math.max(0,+val||0);
   save();renderGear();
@@ -2156,11 +2274,14 @@ function renderGear(){
             <input class="finput" type="number" inputmode="numeric" min="0" step="1" value="${g.plates[w]||0}" onchange="gearSet('plate:${w}',this.value)"></label>`).join('')+
         `</div></div>`;
     }
-    const v=it.ft==='list'?(g[it.f]||[]).join(', '):it.ft==='names'?(g[it.f]||[]).join(', '):(g[it.f]||0);
+    const pairs=a=>(a||[]).map(b=>b.kg?`${b.n} ${b.kg}`:b.n).join(', ');
+    const v=it.ft==='list'?(g[it.f]||[]).join(', '):it.ft==='names'?pairs(g[it.f]):(g[it.f]||0);
     const inp=it.ft==='qty'
       ? `<input class="finput" type="number" inputmode="decimal" step="0.5" min="0" value="${v}" onchange="gearSet('${it.f}',this.value)">`
       : `<input class="finput" value="${v}" onchange="gearSet('${it.f}',this.value)" placeholder="${it.ft==='list'?'8, 12':'red, green'}">`;
-    return`<div class="gear-sub"><span class="gear-sublbl">${it.fl||''}</span>${inp}${it.h?`<em class="gear-hint">${it.h}</em>`:''}</div>`;
+    const quick=it.quick==='bands'
+      ? `<button type="button" class="gear-quick" onclick="gearSet('bands','Yellow 4.5, Blue 6.8, Green 9.1, Black 11.3, Red 13.6')">Use the standard 5-band set</button>` : '';
+    return`<div class="gear-sub"><span class="gear-sublbl">${it.fl||''}</span>${inp}${quick}${it.h?`<em class="gear-hint">${it.h}</em>`:''}</div>`;
   };
   const rows=GEAR_CATALOG.map(it=>`
     <div class="gear-item${g.own[it.k]?' on':''}">
@@ -2349,10 +2470,11 @@ function weightLabel(ex){const k=gearKind(ex);
 function weightCell(ex,cur,setter){
   cur=cur==null?'':String(cur);
   const k=gearKind(ex);
-  if(k==='gripper')return`<span class="sn-na" title="This gripper has one fixed resistance — progress shows up as more reps at a lower ease">—</span>`;
-  if(k==='band'){
-    const bands=(S.gear.bands||[]).filter(Boolean);
-    if(!bands.length)return`<button type="button" class="bw-add" onclick="openGear()" title="Name your bands under Equipment, then pick one here">Band…</button>`;
+  if(k==='gripper'&&!weightOptsFor(ex))
+    return`<span class="sn-na" title="This gripper has one fixed resistance — progress shows up as more reps at a lower ease">—</span>`;
+  if(k==='band'&&!weightOptsFor(ex)){
+    const bands=(S.gear.bands||[]).map(b=>b.n).filter(Boolean);
+    if(!bands.length)return`<button type="button" class="bw-add" onclick="openGear()" title="Add your bands under Equipment, then pick one here">Band…</button>`;
     return`<select class="sinput" onchange="${setter}" aria-label="band" title="which band">${selOpts(bands,cur)}</select>`;
   }
   if(k==='body'){
@@ -3240,6 +3362,7 @@ function planListFor(ymd){
   if(goalAt(ymd)==='fat')return PLAN_FAT;
   if(ymd<PLAN_CUTOVER)return PLAN_LEGACY;
   if(ymd<PLAN_CUTOVER_V3)return PLAN_V2;
+  if(ymd<PLAN_CUTOVER_V5)return PLAN_V3;
   return PLAN;
 }
 // Guarded: PLAN gained light days at indices 7+, but PLAN_LEGACY still has 7
