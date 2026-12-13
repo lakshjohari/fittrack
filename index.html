@@ -451,6 +451,11 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .gear-sublbl{display:block;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;font-weight:700}
 .gear-flaghint{padding-left:29px;margin:-6px 0 9px}
 .gear-quick{display:block;margin-top:6px;padding:6px 11px;border:0.5px dashed var(--border2);border-radius:var(--r-md);background:none;color:var(--green);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.gear-subs{margin-top:14px;padding:11px 12px;border-radius:var(--r-md);background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.gear-sub1{margin:0 0 5px;font-size:11.5px;color:var(--text2);line-height:1.4}
+.gear-sub1:last-child{margin-bottom:0}
+.gear-sub1 b{color:var(--text);font-weight:650}
+.gear-sub1 em{display:block;font-style:normal;font-size:10px;color:var(--text3)}
 .goal-pick{margin-top:16px}
 .goal-opts{display:flex;gap:9px;margin-top:6px}
 .goal-opt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg2);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
@@ -1263,6 +1268,69 @@ const SAT_V5={day:'Sat',name:'Legs & Core',focus:'Second leg day · Waist · Car
   ]};
 const PLAN_CUTOVER_V5='2026-12-14';   // next Monday: this week finishes on v3
 const PLAN=PLAN_V3.map((d,i)=>i===1?TUE_V5:i===2?WED_V5:i===4?FRI_V5:i===5?SAT_V5:d);
+// ── FALLBACK SAFETY NET ─────────────────────────────────────────────────────
+// Every loaded movement must degrade to something you can still do. Writing v5
+// by hand quietly dropped the alternates Tue/Fri/Sat used to carry, so
+// unticking dumbbells left 80 exercises with nowhere to go — caught only by
+// testing every piece of kit being removed in turn.
+// Declaring them ONCE here, keyed by name, fixes every plan version at the same
+// time and can't be forgotten the next time a day is rewritten. Only applied
+// where an exercise has no alts of its own; sets and rest are inherited from
+// the parent so the fallback always matches the slot it fills.
+const ALT_OF={
+  'Dumbbell bench press':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No dumbbells — chest to floor, core tight'}],
+  'Dumbbell chest fly':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No dumbbells — chest to floor, core tight'}],
+  'Seated shoulder press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Hips high, lower your head toward the floor'}],
+  'Arnold press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Hips high, lower your head toward the floor'}],
+  'Lateral raises':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Shoulder-focused pressing instead'}],
+  'Skull crusher':[{name:'Diamond push-up',meta:'Bodyweight',anim:'diamond',reps:'8–12',tip:'Hands together, elbows track back'}],
+  'Overhead tricep extension':[{name:'Diamond push-up',meta:'Bodyweight',anim:'diamond',reps:'8–12',tip:'Hands together, elbows track back'}],
+  'Decline push-up':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No bench — flat on the floor'}],
+  'Bent-over row':[{name:'Backpack bent-over row',meta:'Loaded backpack',anim:'row',reps:'10–12',tip:'Load a backpack and row it to your waist'}],
+  'Single-arm row':[{name:'Backpack single-arm row',meta:'Loaded backpack',anim:'row',tip:'Brace on a chair, row the bag to your hip'}],
+  'Kettlebell row':[{name:'Backpack single-arm row',meta:'Loaded backpack',anim:'row',tip:'Brace on a chair, row the bag to your hip'}],
+  'Dumbbell pullover':[{name:'Backpack pullover',meta:'Loaded backpack',anim:'pullover',reps:'12–15',tip:'Lie back, lower the bag overhead for the lat stretch'}],
+  'Rear delt fly':[{name:'Water-bottle rear delt fly',meta:'Water bottles',anim:'rearfly',reps:'15–20',tip:'Hinge forward and fly wide with bottles or cans'}],
+  'Bicep curl':[{name:'Backpack bicep curl',meta:'Loaded backpack',anim:'curl',reps:'12–15',tip:'Curl the bag by its top strap, elbows tucked'}],
+  'Hammer curl':[{name:'Backpack hammer curl',meta:'Loaded backpack',anim:'hammer',reps:'12–15',tip:'Hold the side straps, palms facing each other'}],
+  'Concentration curl':[{name:'Backpack concentration curl',meta:'Loaded backpack',anim:'concurl',reps:'12–15',tip:'Upper arm braced on your thigh'}],
+  'Kettlebell press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'No bell — hips high, head toward the floor'}],
+  'Kettlebell swing':[{name:'Jump squat',meta:'Bodyweight',anim:'jumpsquat',reps:'15',tip:'No bell — explode up, land soft'}],
+  'Kettlebell goblet squat':[{name:'Reverse lunge',meta:'Bodyweight',anim:'lunge',reps:'12 each leg',tip:'Step back, front knee to 90°'}],
+  'Romanian deadlift':[{name:'Glute bridge',meta:'Bodyweight',anim:'bridge',reps:'15–20',tip:'Drive the hips up and squeeze'}],
+  'Single-leg RDL':[{name:'Glute bridge',meta:'Bodyweight',anim:'bridge',reps:'15–20',tip:'Drive the hips up and squeeze'}],
+  'Bulgarian split squat':[{name:'Split squat',meta:'Bodyweight',anim:'splitsqbw',reps:'12 each leg',tip:'Long stance, back knee toward the floor'}],
+  'Dumbbell step-up':[{name:'Reverse lunge',meta:'Bodyweight',anim:'lunge',reps:'12 each leg',tip:'Step back, front knee to 90°'}],
+  'Goblet squat':[{name:'Reverse lunge',meta:'Bodyweight',anim:'lunge',reps:'12 each leg',tip:'Step back, front knee to 90°'}],
+  'Suitcase carry':[{name:'Backpack suitcase carry',meta:'Loaded backpack',anim:'row',tip:'One loaded bag in one hand — walk tall, do not lean'}],
+  'Hand gripper squeeze':[{name:'Dead hang',meta:'Pull-up bar',anim:'chinup',reps:'20–40s',tip:'Hang and hold — grip work without a gripper'},
+                          {name:'Towel squeeze',meta:'Bodyweight',anim:'gripper',reps:'20 each hand',tip:'Roll a towel and crush it hard for a second a rep'}],
+  'Jump rope':[{name:'Mountain climbers',meta:'Bodyweight',anim:'mountain',reps:'30s rounds',tip:'No rope — drive the knees, hips low'}],
+  'Russian twist':[{name:'Hollow body hold',meta:'Bodyweight',anim:'hollow',reps:'20–30s',tip:'Press the lower back flat'}],
+  'Floor chest press':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'Chest to floor, core tight'}],
+  'Dumbbell shoulder press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Hips high, head toward the floor'}],
+  'Walking lunges':[{name:'Reverse lunge',meta:'Bodyweight',anim:'lunge',reps:'12 each leg',tip:'Step back, front knee to 90°'}],
+  'Calf raises':[{name:'Calf raises',meta:'Bodyweight',anim:'calf',reps:'20–25',tip:'Bodyweight only — full range, pause top and bottom'}],
+  // Last links in the chain, so even owning nothing at all leaves a workout.
+  'Pull-up':[{name:'Superman hold',meta:'Bodyweight',anim:'superman',reps:'12',tip:'No bar and no band — squeeze the back, hold 2s at the top'}],
+  'Chin-up':[{name:'Backpack bicep curl',meta:'Loaded backpack',anim:'curl',reps:'12–15',tip:'No bar — curl a loaded bag, elbows tucked'}],
+  'Pallof press':[{name:'Plank shoulder taps',meta:'Bodyweight',anim:'plank',reps:'10 each side',tip:'No band — tap the opposite shoulder, hips dead still'}],
+};
+// APPENDS rather than replaces: a hand-written alt stays first in the chain
+// (exForGear takes the first usable one), and these are added behind it. That
+// matters for the two-step cases — a pull-up falls back to a band pulldown, and
+// only to a bodyweight option if the bands are gone too.
+function applyFallbacks(lists){
+  lists.forEach(L=>L.forEach(d=>(d.exercises||[]).forEach(e=>{
+    const extra=ALT_OF[e.name];if(!extra)return;
+    const have=new Set((e.alts||[]).map(a=>a.name));
+    e.alts=(e.alts||[]).concat(extra.filter(a=>!have.has(a.name))
+      .map(a=>Object.assign({sets:e.sets,reps:e.reps,rest:e.rest},a)));
+  })));
+}
+// PLAN_FAT is declared further down, so it gets its own pass after it exists.
+applyFallbacks([PLAN_LEGACY,PLAN_V2,PLAN_V3,PLAN]);
+
 const LIGHT_CORE=PLAN.findIndex(p=>p.name==='Light · Core');
 const LIGHT_BACK=PLAN.findIndex(p=>p.name==='Light · Back');
 
@@ -1358,6 +1426,7 @@ const PLAN_FAT=[
   {day:'Sun',name:'Rest',focus:'Full rest or light walk',type:'rest',exercises:[]},
   PLAN[LIGHT_CORE],PLAN[LIGHT_BACK],   // same light days, same indices 7 and 8
 ];
+applyFallbacks([PLAN_FAT]);
 // A light day must never pre-fatigue what you train next. Before a pushing day,
 // back work is the safe pick — opposite pattern, and last trained days ago.
 // Before anything else, keep it to core and mobility.
@@ -2154,25 +2223,72 @@ function bandKgs(){ensureGear();
 function bandNameFor(kg){ensureGear();
   const b=S.gear.bands.find(x=>+x.kg===+kg);return b?b.n:''}
 function hasGear(k){ensureGear();return !!S.gear.own[k]}
-// What an exercise NEEDS, read off its equipment label (no per-exercise data to
-// maintain across three plan versions). Bodyweight moves need nothing.
-function exNeeds(ex){
-  const m=(ex.meta||'').toLowerCase(), need=[];
-  if(/dumbbell|\bdbs?\b/.test(m))need.push('dumbbells');
-  if(/barbell|\bbar\b/.test(m)&&!/pull-up/.test(m))need.push('barbell');
-  if(/kettlebell/.test(m))need.push('kettlebell');
-  if(/bench/.test(m))need.push('bench');
-  if(/pull-up|chin-up/.test(m))need.push('pullupbar');
-  if(/band/.test(m))need.push('bands');
-  if(/rope/.test(m))need.push('rope');
-  if(/gripper/.test(m))need.push('gripper');
-  if(/\bbox\b|step/.test(m))need.push('box');
-  if(/dip|parallette/.test(m))need.push('dipbars');
-  if(/ab wheel/.test(m))need.push('abwheel');
-  if(/medicine/.test(m))need.push('medball');
-  return need;
+// ── EQUIPMENT REQUIREMENTS ──────────────────────────────────────────────────
+// An explicit table, not a regex guess. What an exercise needs is a pure
+// function of its equipment string, so these 18 entries cover all 255 exercise
+// instances across all four plan versions. Shape: a list of GROUPS — you need
+// one item from each group (OR inside a group, AND between groups). [] means
+// no equipment at all.
+//
+// The regexes this replaces got five things wrong, one of them a logic error
+// rather than a typo: "Kettlebell / DB" means EITHER, but was read as needing
+// BOTH, so unticking the kettlebell dropped an exercise you could still do with
+// dumbbells. It also claimed every "Bodyweight / DB" move — calf raises, glute
+// bridge, Russian twist, walking lunges — required dumbbells.
+const EQUIP_REQ={
+  'Bodyweight':         [],
+  'Bodyweight + chair': [],                           // a chair isn't worth tracking
+  'Bodyweight + bench': [['bench']],
+  'Bodyweight / DB':    [],                           // the DB is optional load
+  'Bodyweight / DBs':   [],
+  'Loaded backpack':    [],                           // these ARE the fallbacks —
+  'Water bottles':      [],                           // they must never be unavailable
+  'Dumbbell':           [['dumbbells']],
+  'Dumbbells':          [['dumbbells']],
+  'Dumbbell + bench':   [['dumbbells'],['bench']],
+  'Dumbbells + bench':  [['dumbbells'],['bench']],
+  'Dumbbells + chair':  [['dumbbells']],
+  'Kettlebell':         [['kettlebell']],
+  'Kettlebell / DB':    [['kettlebell','dumbbells']], // either one will do
+  'Pull-up bar':        [['pullupbar']],
+  'Band':               [['bands']],
+  'Skipping rope':      [['rope']],
+  'Hand gripper':       [['gripper']],
+};
+// Last resort for an equipment string nobody has tagged: read what it names, so
+// a new exercise errs toward "needs kit" instead of silently claiming to need
+// none. Add real entries to EQUIP_REQ rather than relying on this.
+function reqFromText(meta){
+  const m=(meta||'').toLowerCase();
+  if(!m||/bodyweight/.test(m))return[];
+  const g=[];
+  if(/dumbbell|\bdbs?\b/.test(m))g.push(['dumbbells']);
+  if(/barbell/.test(m))g.push(['barbell']);
+  if(/kettlebell/.test(m))g.push(['kettlebell']);
+  if(/bench/.test(m))g.push(['bench']);
+  if(/pull-up|chin-up/.test(m))g.push(['pullupbar']);
+  if(/band/.test(m))g.push(['bands']);
+  if(/rope/.test(m))g.push(['rope']);
+  if(/gripper/.test(m))g.push(['gripper']);
+  if(/\bbox\b/.test(m))g.push(['box']);
+  if(/dip|parallette/.test(m))g.push(['dipbars']);
+  if(/ab wheel/.test(m))g.push(['abwheel']);
+  if(/medicine/.test(m))g.push(['medball']);
+  return g;
 }
-function exUsable(ex){return exNeeds(ex).every(hasGear)}
+// An explicit `req` on the exercise wins, then the table, then the fallback.
+function exNeeds(ex){
+  if(!ex)return[];
+  if(Array.isArray(ex.req))return ex.req;
+  const t=EQUIP_REQ[ex.meta];
+  return t!==undefined?t:reqFromText(ex.meta);
+}
+function exUsable(ex){return exNeeds(ex).every(group=>group.some(hasGear))}
+// Which groups are NOT satisfied — used to explain a substitution.
+function exMissing(ex){
+  return exNeeds(ex).filter(g=>!g.some(hasGear))
+    .map(g=>g.map(k=>(GEAR_CATALOG.find(c=>c.k===k)||{}).n||k).join(' or '));
+}
 // If the programmed move needs kit the user doesn't own, fall back to the first
 // usable `alts` entry. Every equipment exercise in the plans already carries a
 // bodyweight alternative, which is what makes this work without new data.
@@ -2204,7 +2320,13 @@ function gearKind(ex){
   const m=(ex.meta||'').toLowerCase(), both=m+' '+(ex.name||'').toLowerCase();
   if(/gripper/.test(both))return'gripper';
   if(/band/.test(both))return'band';
-  if(/kettlebell/.test(m))return'kb';
+  // "Kettlebell / DB" follows whichever you actually own, so unticking the bell
+  // switches the weight picker to dumbbells instead of offering a bell you've
+  // said you don't have.
+  if(/kettlebell/.test(m)){
+    if(/\bdbs?\b|dumbbell/.test(m)&&!hasGear('kettlebell')&&hasGear('dumbbells'))return'db';
+    return'kb';
+  }
   if(/barbell|\bbar\b/.test(m))return'bar';
   if(/body/.test(m))return'body';
   if(/dumbbell|\bdbs?\b/.test(m))return'db';
@@ -2290,6 +2412,22 @@ function renderGear(){
       ${g.own[it.k]&&it.h&&it.ft==='flag'?`<em class="gear-hint gear-flaghint">${it.h}</em>`:''}
       ${detail(it)}
     </div>`).join('');
+  // What unticking things has actually done to this week — otherwise the
+  // substitution is invisible until you happen to open the right day.
+  let subs=[];
+  try{
+    const seen=new Set();
+    for(let i=0;i<7;i++){
+      const ymd=weekDateFor(i), p=planFor(ymd);
+      (p.exercises||[]).forEach(base=>{
+        const eff=exEff(base);
+        if(eff.name!==base.name&&eff._sub&&!seen.has(base.name)){
+          seen.add(base.name);
+          subs.push({from:base.name,to:eff.name,why:exMissing(base).join(', ')});
+        }
+      });
+    }
+  }catch(e){}
   const showLoads=g.own.dumbbells||g.own.barbell;
   box.innerHTML=`
     <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px">Tick what you own. Every weight the app offers is worked out from this, and anything needing kit you don't have is swapped for a version you can do.</div>
@@ -2298,6 +2436,10 @@ function renderGear(){
       <span>I have collars that lock the plates onto the bar</span></label>
       ${g.collars?'':`<div class="gear-warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i>
         <div><b>No collars — don't load the bar over yourself.</b> Without something locking the plates on, a tilt lets one side slide off. Bench press, overhead press and back squats are unsafe. Rows and deadlifts, where the bar stays level and low, are fine.</div></div>`}`:''}
+    ${subs.length?`<div class="gear-subs">
+      <p class="gear-sublbl" style="margin-bottom:7px">${subs.length} exercise${subs.length>1?'s':''} swapped this week</p>
+      ${subs.map(s=>`<p class="gear-sub1"><b>${s.from}</b> → ${s.to}<em>no ${s.why}</em></p>`).join('')}
+    </div>`:''}
     ${showLoads?`<div class="gear-out">
       ${g.own.dumbbells?`<div><span>Dumbbells, matched pair</span><b>${gearRange(loadable(+g.dbHandle||0,4))}</b><em>each hand, same weight</em></div>
       <div><span>One dumbbell</span><b>${gearRange(loadable(+g.dbHandle||0,2))}</b><em>single-arm work, if the handle takes it</em></div>`:''}
