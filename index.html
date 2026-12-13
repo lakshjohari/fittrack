@@ -197,6 +197,20 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .fs-skip{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px auto 0;padding:9px 18px;border:0.5px solid var(--border);border-radius:var(--r-md);background:none;color:var(--text3);font-family:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
 .fs-skip:hover{border-color:var(--border2);color:var(--text2)}
 .fs-skip i{font-size:14px}
+/* The target the Coach wants, kept on screen WHILE you lift — not only during
+   the rest before the set, which is when your hands are free but the weights
+   are not yet in them. */
+.fs-target{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;
+  margin:9px auto 2px;padding:7px 13px;background:var(--green-l);border:0.5px solid var(--green);
+  border-radius:var(--r-pill);font-size:14px;color:var(--text);font-weight:600;max-width:100%}
+.fs-target i{font-size:15px;color:var(--green)}
+.fs-target b{font-weight:800;font-size:17px;letter-spacing:-.01em}
+.fs-tsep{color:var(--text3);margin:0 3px}
+.fs-target em{font-style:normal;font-size:11px;color:var(--text2);font-weight:600;
+  border-left:1px solid var(--border2);padding-left:8px}
+.fs-ready .fs-big.ready{font-size:92px;line-height:1;color:var(--green);animation:popIn .3s cubic-bezier(.2,1.3,.4,1) both}
+.fs-ready .fs-name{margin-top:6px}
+@media(max-width:640px){.fs-target{font-size:13px;padding:6px 11px}.fs-target b{font-size:16px}}
 .fs-log{margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border);text-align:left}
 .fs-logh{font-size:12px;font-weight:600;color:var(--text2);margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em}
 .fs-fields{display:flex;gap:10px;margin-bottom:12px}
@@ -1583,7 +1597,10 @@ function sessStart(){
   let qi=q.findIndex(e=>!S.sets[K(S.currentDay,e.ei,e.s,'done')]);
   if(qi<0)qi=0; // everything already logged — start from the top
   const now=Date.now();
-  S.session={active:true,ymd,di:S.currentDay,qi,phase:'set',phaseStart:now,phaseAcc:0,wStart:now,wAcc:0,paused:false};
+  // Starts on a 5s 'ready' countdown, not straight into the set: tapping Start
+  // and having the clock already running meant the first set's time was really
+  // "time since I put the phone down and picked up the dumbbells".
+  S.session={active:true,ymd,di:S.currentDay,qi,phase:'ready',phaseStart:now,phaseAcc:0,wStart:now,wAcc:0,paused:false,_cue:{}};
   // This call is inside the Start button's tap, the one moment iOS lets us
   // unlock audio and take a wake lock. Doing it anywhere else silently fails.
   audioUnlock();wakeAcquire();shiftStart();
@@ -1596,6 +1613,7 @@ function sessPauseToggle(){
   else{s.phaseAcc+=now-s.phaseStart;s.wAcc+=now-s.wStart;s.paused=true}
   save();renderWorkout();
 }
+const READY_MS=5000;   // the "get ready" countdown before the first set
 function sessPhaseTo(phase){
   const s=sess();if(!s)return;const now=Date.now();
   s.phase=phase;s.phaseAcc=0;s.phaseStart=now;
@@ -1632,6 +1650,10 @@ function sessRecordRest(){
   const s=sess();if(!s||s.phase!=='rest')return;
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   S.sets[K(s.di,e.ei,e.s,'rsecs')]=Math.round(sessPhaseMs()/1000);
+}
+function sessSkipReady(){
+  const s=sess();if(!s||s.phase!=='ready')return;
+  CUES.go();sessPhaseTo('set');s._cue={};renderWorkout();
 }
 function sessSkipRest(){
   const s=sess();if(!s)return;
@@ -1759,6 +1781,14 @@ function sessTick(){
   const s=sess();if(!s){sessStopTick();return}
   const wl=document.getElementById('fsWork');if(wl)wl.textContent=fmtMS(sessWorkMs());
   const big=document.getElementById('fsBig');if(!big)return;
+  if(s.phase==='ready'){
+    const leftR=READY_MS-sessPhaseMs(), n=Math.ceil(leftR/1000);
+    big.textContent=n>0?String(n):'GO';
+    if(!s._cue)s._cue={};
+    if(n>=1&&n<=3&&!s._cue['r'+n]){s._cue['r'+n]=1;CUES.countdown()}
+    if(leftR<=0){CUES.go();sessPhaseTo('set');s._cue={};renderWorkout()}
+    return;
+  }
   if(s.phase==='set'){big.textContent=fmtMS(sessPhaseMs());return}
   const e=buildQueue(s.ymd)[s.qi];if(!e)return;
   const left=e.rest*1000-sessPhaseMs();
@@ -1836,6 +1866,23 @@ function sessChrome(hide){
   ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=hide?'none':''});
   const pw=document.querySelector('#pane-workout .prog-wrap');if(pw)pw.style.display=hide?'none':'';
 }
+// WHAT TO LIFT, shown while you are lifting it. The set screen used to print
+// the plan's static rep range ("8–12") and no weight at all, so the Coach's
+// actual target was only visible during the rest BEFORE the set — useless once
+// you had the dumbbells in your hands. Falls back to the plan range when there
+// is no history to suggest from.
+function targetHTML(ex,di,ei){
+  const g=suggestFor(ex,di,ei);
+  const reps=(g&&g.reps!=null)?`${g.reps}`:(ex.reps||'').replace(/\s*each.*/i,'');
+  const each=/each/i.test(ex.reps||'')?' each side':'';
+  const k=gearKind(ex);
+  const unit=k==='band'?'kg band':k==='body'?'kg vest':'kg';
+  const wt=(g&&g.weight!=null&&g.weight!=='')?`<span class="fs-tsep">·</span><b>${g.weight}</b> ${unit}`:'';
+  if(!reps&&!wt)return'';
+  return`<div class="fs-target"><i class="ti ti-target" aria-hidden="true"></i>
+    <span><b>${reps}</b> reps${each}${wt}</span>
+    ${g&&g.why?`<em>${g.why}</em>`:''}</div>`;
+}
 function renderFocus(){
   const s=sess(), q=buildQueue(s.ymd), e=q[s.qi];
   const pane=document.getElementById('workoutPane');
@@ -1857,14 +1904,28 @@ function renderFocus(){
       </div>
     </div>`;
   let body;
-  if(s.phase==='set'){
+  if(s.phase==='ready'){
+    const n=Math.ceil((READY_MS-sessPhaseMs())/1000);
+    body=`<div class="fs-body fs-ready">
+      <p class="fs-biglbl">get ready</p>
+      <div class="fs-big ready" id="fsBig">${n>0?n:'GO'}</div>
+      <p class="fs-name">${ex.name}</p>
+      <p class="fs-meta">${ex.meta}</p>
+      ${targetHTML(ex,s.di,e.ei)}
+      <div class="fs-gif">${getAnimHTML(ex.anim)}</div>
+      ${ex.tip?`<p class="fs-tip">${ex.tip}</p>`:''}
+      ${howToHTML(ex)}
+      <button class="fs-skip" onclick="sessSkipReady()"><i class="ti ti-player-play" aria-hidden="true"></i> Start now</button>
+    </div>`;
+  } else if(s.phase==='set'){
     const dots=Array.from({length:ex.sets},(_,k)=>{
       const dn=S.sets[K(s.di,e.ei,k,'done')];
       return`<span class="fs-dot${dn?' on':k===e.s?' now':''}"></span>`;
     }).join('');
     body=`<div class="fs-body">
       <p class="fs-name">${e.tag?`<span class="ex-tag">${e.tag}</span> `:''}${ex.name}</p>
-      <p class="fs-meta">${ex.meta} · ${ex.reps}${e.kind==='circuit'?` · ${where}`:''}</p>
+      <p class="fs-meta">${ex.meta}${e.kind==='circuit'?` · ${where}`:''}</p>
+      ${targetHTML(ex,s.di,e.ei)}
       <div class="fs-gif">${getAnimHTML(ex.anim)}</div>
       <div class="fs-big${s.paused?' paused':''}" id="fsBig">${fmtMS(sessPhaseMs())}</div>
       <p class="fs-biglbl">${s.paused?'paused':'this set'}</p>

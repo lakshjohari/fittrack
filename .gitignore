@@ -8,3 +8,6 @@ setup-lan.ps1
 FITTRACK_CONTEXT.md
 exmedia.json
 .claude/
+# throwaway mockups and preview renders — must never reach the public repo
+_mock*.html
+_preview_*.png
