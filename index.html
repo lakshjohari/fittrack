@@ -1204,7 +1204,11 @@ const TUE_V5={day:'Tue',name:'Pull',focus:'Vertical pull · Back · Biceps · Gr
       steps:['Anchor a band above head height — a door top, a hook, the bar itself.','Kneel or stand far enough back to feel tension with arms overhead.','Pull your elbows down and in toward your ribs, squeezing the lats.','Let it return slowly, all the way to a full stretch overhead.','Step further away or move to a heavier band to make it harder.']}]},
    {name:'Bent-over row',meta:'Dumbbells',sets:4,reps:'8–12',anim:'row',rest:'90s',tip:'Hinge 45°, pull elbows to hip',alts:[
      {name:'Backpack bent-over row',meta:'Loaded backpack',sets:4,reps:'10–12',anim:'row',rest:'90s',tip:'Load a backpack instead of dumbbells'}]},
-   {name:'Kettlebell row',meta:'Kettlebell',sets:3,reps:'10 each side',anim:'kbrow',rest:'75s',tip:'One bell — all reps one side, then switch'},
+   // From the video. Replaces the kettlebell row: same horizontal pull, but
+   // taken from a wide lateral stance, so pull day gets the frontal plane too.
+   {name:'Side lunge gorilla row',meta:'Dumbbells',sets:3,reps:'8 each side',anim:'row',rest:'75s',tip:'Wide stance, hinge low — row from where you lunged',
+    steps:['Put a dumbbell outside each foot and stand wide, toes slightly out.','Push your hips back and sit into one hip, keeping the other leg straight.','Stay low and row the dumbbell on the bent-leg side up to your ribs.','Set it down, shift your weight across to the other hip, and row that side.','Keep your back flat and your chest up the whole way — do not stand up between reps.'],
+    alts:[{name:'Kettlebell row',meta:'Kettlebell',sets:3,reps:'10 each side',anim:'kbrow',rest:'75s',tip:'No dumbbells — one bell, all reps one side then switch'}]},
    {name:'Dumbbell pullover',meta:'Dumbbell + bench',sets:3,reps:'10–12',anim:'pullover',rest:'45s',tip:'Big lat stretch overhead, ribs down'},
    {name:'Rear delt fly',meta:'Dumbbells',sets:3,reps:'12–15',anim:'rearfly',rest:'45s',tip:'Hinge forward, fly wide'},
    {name:'Bicep curl',meta:'Dumbbells',sets:3,reps:'10–12',anim:'curl',rest:'60s',tip:'Full range, no swinging'},
@@ -1266,8 +1270,28 @@ const SAT_V5={day:'Sat',name:'Legs & Core',focus:'Second leg day · Waist · Car
    {name:'Jump rope',meta:'Skipping rope',sets:3,reps:'60s rounds',anim:'jumprope',rest:'45s',tip:'Wrists spin the rope, stay on the balls of your feet',alts:[
      {name:'Mountain climbers',meta:'Bodyweight',sets:3,reps:'30s rounds',anim:'mountain',rest:'45s',tip:'No rope — drive knees fast, hips low'}]},
   ]};
+// Monday is DERIVED from v3 — only one exercise changes, so there is no reason
+// to retype the day. The decline push-up becomes an incline dumbbell press
+// (from the video): same upper-chest angle, but loadable and therefore
+// trackable, and promoted into the heavy block where a press belongs. If the
+// bench does not adjust, the equipment tags put the decline push-up straight
+// back — which is why it is the fallback rather than deleted.
+const MON_V5=(()=>{
+  const src=PLAN_V3[0].exercises, by=n=>src.find(e=>e.name===n);
+  const incline={name:'Incline dumbbell press',meta:'Dumbbells + incline bench',sets:3,reps:'8–12',anim:'floorpress',rest:'90s',tip:'Bench at ~30° — higher just turns it into a shoulder press',
+    steps:['Set the bench to about 30 degrees. Steeper shifts the work to your shoulders.','Sit back with a dumbbell in each hand at shoulder height, elbows about 45° from your body.','Press up and slightly together until your arms lock out.','Lower under control until you feel the stretch across the upper chest.','Keep your feet planted and your lower back lightly arched throughout.'],
+    alts:[by('Decline push-up'),{name:'Wide push-up',meta:'Bodyweight',sets:3,reps:'12–15',anim:'pushup',rest:'90s',tip:'Hands wider than shoulders — chest does the work'}].filter(Boolean)};
+  const ex=[by('Dumbbell bench press'),incline,by('Seated shoulder press'),
+            by('Dumbbell chest fly'),by('Lateral raises'),
+            by('Skull crusher'),by('Diamond push-ups')].filter(Boolean);
+  return{day:'Mon',name:'Push',focus:'Chest · Shoulders · Triceps',type:'strength',
+    blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
+            {label:'Superset pair',note:'alternate A1/A2 · rest 45s',count:2,kind:'superset'},
+            {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 60s/round',count:2,kind:'circuit'}],
+    exercises:ex};
+})();
 const PLAN_CUTOVER_V5='2026-12-14';   // next Monday: this week finishes on v3
-const PLAN=PLAN_V3.map((d,i)=>i===1?TUE_V5:i===2?WED_V5:i===4?FRI_V5:i===5?SAT_V5:d);
+const PLAN=PLAN_V3.map((d,i)=>i===0?MON_V5:i===1?TUE_V5:i===2?WED_V5:i===4?FRI_V5:i===5?SAT_V5:d);
 // ── FALLBACK SAFETY NET ─────────────────────────────────────────────────────
 // Every loaded movement must degrade to something you can still do. Writing v5
 // by hand quietly dropped the alternates Tue/Fri/Sat used to carry, so
@@ -1279,12 +1303,13 @@ const PLAN=PLAN_V3.map((d,i)=>i===1?TUE_V5:i===2?WED_V5:i===4?FRI_V5:i===5?SAT_V
 // the parent so the fallback always matches the slot it fills.
 const ALT_OF={
   'Dumbbell bench press':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No dumbbells — chest to floor, core tight'}],
-  'Dumbbell chest fly':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No dumbbells — chest to floor, core tight'}],
+  'Dumbbell chest fly':[{name:'Wide push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'Hands wider than shoulders — chest does the work'}],
   'Seated shoulder press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Hips high, lower your head toward the floor'}],
   'Arnold press':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Hips high, lower your head toward the floor'}],
-  'Lateral raises':[{name:'Pike push-up',meta:'Bodyweight',anim:'pike',reps:'10–12',tip:'Shoulder-focused pressing instead'}],
-  'Skull crusher':[{name:'Diamond push-up',meta:'Bodyweight',anim:'diamond',reps:'8–12',tip:'Hands together, elbows track back'}],
-  'Overhead tricep extension':[{name:'Diamond push-up',meta:'Bodyweight',anim:'diamond',reps:'8–12',tip:'Hands together, elbows track back'}],
+  'Lateral raises':[{name:'Wall handstand hold',meta:'Bodyweight',anim:'pike',reps:'20–30s',tip:'Walk your feet up a wall and hold — shoulders under load'}],
+  'Skull crusher':[{name:'Chair dip',meta:'Bodyweight + chair',anim:'diamond',reps:'10–15',tip:'Hands on the seat behind you, elbows straight back'}],
+  'Overhead tricep extension':[{name:'Chair dip',meta:'Bodyweight + chair',anim:'diamond',reps:'10–15',tip:'Hands on the seat behind you, elbows straight back'}],
+  'Side lunge gorilla row':[{name:'Backpack single-arm row',meta:'Loaded backpack',anim:'row',tip:'Brace on a chair, row the bag to your hip'}],
   'Decline push-up':[{name:'Push-up',meta:'Bodyweight',anim:'pushup',reps:'12–15',tip:'No bench — flat on the floor'}],
   'Bent-over row':[{name:'Backpack bent-over row',meta:'Loaded backpack',anim:'row',reps:'10–12',tip:'Load a backpack and row it to your waist'}],
   'Single-arm row':[{name:'Backpack single-arm row',meta:'Loaded backpack',anim:'row',tip:'Brace on a chair, row the bag to your hip'}],
@@ -1438,7 +1463,9 @@ function lightPickFor(ymd){
 // ── STATE ────────────────────────────────────────────────────────────────────
 let S={currentDay:0,sets:{},dayDone:{},weights:[],notes:''};
 // coachBust(): logging a set changes every recommendation, so drop the cached map.
-function save(){if(typeof coachBust==='function')coachBust();localStorage.setItem('fittrack_v3',JSON.stringify(S))}
+function save(){if(typeof coachBust==='function')coachBust();
+  if(typeof subBust==='function')subBust();   // gear may have changed: re-pick substitutes
+  localStorage.setItem('fittrack_v3',JSON.stringify(S))}
 function load(){try{const d=localStorage.getItem('fittrack_v3');if(d)S=JSON.parse(d)}catch(e){}}
 
 // One-time migration: data logged before per-week dating used un-dated keys
@@ -2171,6 +2198,7 @@ const GEAR_CATALOG=[
   {k:'barbell',  n:'Barbell',  i:'ti-barbell',f:'bar',ft:'qty',fl:'Bar weight (kg)',h:'the bar on its own'},
   {k:'kettlebell',n:'Kettlebells',i:'ti-kettlebell',f:'kbs',ft:'list',fl:'Weights in kg',h:'comma separated, e.g. 8, 12'},
   {k:'bench',    n:'Bench',    i:'ti-bed',ft:'flag',h:'flat bench — presses, rows, split squats'},
+  {k:'benchincline',n:'…and it adjusts to an incline',i:'ti-stairs-up',ft:'flag',h:'unlocks incline pressing; leave unticked for a flat-only bench'},
   {k:'pullupbar',n:'Pull-up bar',i:'ti-arrow-bar-up',ft:'flag',h:'unlocks the only true vertical pull'},
   {k:'bands',    n:'Resistance bands',i:'ti-line',f:'bands',ft:'names',fl:'Colour and kg, e.g. Yellow 4.5',h:'with a kg the Coach progresses them like any other weight; a bare name still works',quick:'bands'},
   {k:'gripper2', n:'Second hand gripper',i:'ti-hand-click',f:'grippers',ft:'names',fl:'Name and rating, e.g. Black 30',h:'only needed if you own more than one — otherwise grip is reps-only'},
@@ -2248,6 +2276,7 @@ const EQUIP_REQ={
   'Dumbbell + bench':   [['dumbbells'],['bench']],
   'Dumbbells + bench':  [['dumbbells'],['bench']],
   'Dumbbells + chair':  [['dumbbells']],
+  'Dumbbells + incline bench':[['dumbbells'],['benchincline']],
   'Kettlebell':         [['kettlebell']],
   'Kettlebell / DB':    [['kettlebell','dumbbells']], // either one will do
   'Pull-up bar':        [['pullupbar']],
@@ -2292,9 +2321,41 @@ function exMissing(ex){
 // If the programmed move needs kit the user doesn't own, fall back to the first
 // usable `alts` entry. Every equipment exercise in the plans already carries a
 // bodyweight alternative, which is what makes this work without new data.
+// Picking the first usable alternative, exercise by exercise, lands several on
+// the same substitute: untick dumbbells and Monday became push-up, push-up,
+// pike, pike. So the choice is made a DAY at a time — an alternative already
+// used earlier in that day is skipped if a different usable one exists.
+// Built once per gear change, keyed by exercise name, and read by exForGear.
+let _subMap=null;
+function subBust(){_subMap=null}
+function subMap(){
+  if(_subMap)return _subMap;
+  const m={};
+  // "Diamond push-up" and "Diamond push-ups" are the same movement, so compare
+  // names loosely — otherwise a day shows both and looks like a bug.
+  const norm=n=>n.toLowerCase().replace(/s\b/g,'').replace(/[^a-z]/g,'');
+  // PLAN (the live plan) is walked FIRST and entries are never overwritten:
+  // older versions order their days differently, and letting the last one win
+  // silently undid the de-duplication the current plan had got right.
+  [PLAN,PLAN_V3,PLAN_V2,PLAN_LEGACY,PLAN_FAT].forEach(L=>L.forEach(d=>{
+    // Seed with everything the day already keeps as-is, INCLUDING exercises
+    // further down it — otherwise a substitute resolved early can collide with
+    // one that was always going to be there (chest fly -> diamond push-up, on a
+    // day that ends with diamond push-ups).
+    const taken=new Set((d.exercises||[]).filter(exUsable).map(e=>norm(e.name)));
+    (d.exercises||[]).forEach(e=>{
+      if(exUsable(e))return;
+      const alts=e.alts||[];
+      const pick=alts.find(a=>exUsable(a)&&!taken.has(norm(a.name)))||alts.find(exUsable);
+      if(pick){if(m[e.name]===undefined)m[e.name]=pick.name;taken.add(norm(pick.name))}
+    });
+  }));
+  return _subMap=m;
+}
 function exForGear(ex){
   if(!ex||exUsable(ex))return ex;
-  const alt=(ex.alts||[]).find(exUsable);
+  const alts=ex.alts||[], want=subMap()[ex.name];
+  const alt=(want&&alts.find(a=>a.name===want&&exUsable(a)))||alts.find(exUsable);
   return alt?Object.assign({},alt,{_sub:ex.name}):ex;
 }
 // Every plate total loadable on ONE end, where `copies` plates must be spent per
