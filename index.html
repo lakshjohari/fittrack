@@ -281,19 +281,22 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .ex-anims{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;background:var(--bg2);border-right:0.5px solid var(--border);min-width:164px;width:164px;flex-shrink:0;justify-content:center}
 .exfig{width:144px;height:144px;display:block;object-fit:contain;border-radius:var(--r-md);background:#fff}
 .exfig-missing{display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:38px;background:var(--bg)}
-.wtag-wrap{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.wtag-wrap{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
 .wtag-hd{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px}
 .wtag-hd span{display:block;font-weight:500;font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4}
 .wtags{display:flex;flex-wrap:wrap;gap:6px}
-.wtag{font:inherit;font-size:12px;line-height:1;padding:7px 10px;border-radius:999px;cursor:pointer;
-  border:1px solid var(--line);background:var(--bg);color:var(--text2);transition:background .12s,border-color .12s,color .12s}
+.wtag{font:inherit;font-size:12.5px;line-height:1;padding:8px 12px;border-radius:999px;cursor:pointer;
+  border:1.5px solid var(--border2);background:var(--bg2);color:var(--text);
+  box-shadow:0 1px 0 rgba(0,0,0,.04);transition:background .12s,border-color .12s,color .12s}
 .wtag:active{transform:scale(.97)}
-.wtag.on{background:var(--green-dim,rgba(29,158,117,.16));border-color:var(--green);color:var(--green)}
-.wtag.on.up{background:rgba(239,68,68,.14);border-color:var(--red);color:var(--red)}
-.wtag.on.down{background:rgba(96,165,250,.16);border-color:#60A5FA;color:#60A5FA}
-.wtag-grp{width:100%;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:4px 0 -2px}
+.wtag.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:650}
+.wtag.on.up{background:rgba(226,75,74,.13);border-color:var(--red);color:var(--red)}
+.wtag.on.down{background:rgba(96,165,250,.15);border-color:#60A5FA;color:#5B9BF0}
+.wtag.on.neutral{background:var(--bg3);border-color:var(--text3);color:var(--text)}
+.wtag-grp{width:100%;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin:9px 0 1px}
+.wtag-grp:first-child{margin-top:2px}
 .log-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.log-tag{font-size:10px;padding:2px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--text3)}
+.log-tag{font-size:10px;padding:2px 7px;border-radius:999px;background:var(--bg2);border:1px solid var(--border2);color:var(--text3)}
 .log-why{font-size:11px;color:var(--text3);margin-top:3px;font-style:italic}
 .log-row.notclean .log-w{opacity:.72}
 .exfig-note{margin:6px auto 0;max-width:190px;font-size:11px;line-height:1.35;color:var(--text3);text-align:center;display:flex;gap:4px;align-items:flex-start;justify-content:center}
@@ -3066,20 +3069,20 @@ function startLightDay(ymd){
 //   2. explaining a jump the user can already see.
 // The trend that smooths the noise is a plain 7-day average of every entry.
 const WEIGH_TAGS=[
-  {k:'fasted',  g:'This morning', n:'First thing, fasted', dir:'clean'},
-  {k:'toilet',  g:'This morning', n:'Been to the toilet',  dir:'clean'},
-  {k:'noloo',   g:'This morning', n:'Not been yet',        dir:'up'},
-  {k:'ate',     g:'This morning', n:'Already eaten',       dir:'up'},
-  {k:'trained', g:'This morning', n:'Just trained',        dir:'down'},
-  {k:'thirsty', g:'This morning', n:'Thirsty / dehydrated',dir:'down'},
-  {k:'latemeal',g:'Yesterday',    n:'Late or big meal',    dir:'up'},
-  {k:'salty',   g:'Yesterday',    n:'Salty food',          dir:'up'},
-  {k:'carbs',   g:'Yesterday',    n:'Lots of carbs',       dir:'up'},
-  {k:'alcohol', g:'Yesterday',    n:'Alcohol',             dir:'up'},
-  {k:'hard',    g:'Yesterday',    n:'Hard session',        dir:'up'},
-  {k:'badsleep',g:'Other',        n:'Poor sleep',          dir:'neutral'},
-  {k:'ill',     g:'Other',        n:'Ill',                 dir:'neutral'},
-  {k:'period',  g:'Other',        n:'Period',              dir:'up', fem:true},
+  {k:'toilet',  g:'Bowel &amp; bladder', n:'Been to the toilet',          dir:'clean'},
+  {k:'noloo',   g:'Bowel &amp; bladder', n:'Not been to the toilet yet',  dir:'up'},
+  {k:'fasted',  g:'Food',    n:'Nothing eaten yet',           dir:'clean'},
+  {k:'ate',     g:'Food',    n:'Already eaten today',         dir:'up'},
+  {k:'latemeal',g:'Food',    n:'Big or late meal last night', dir:'up'},
+  {k:'salty',   g:'Food',    n:'Salty food yesterday',        dir:'up'},
+  {k:'carbs',   g:'Food',    n:'Lots of carbs yesterday',     dir:'up'},
+  {k:'alcohol', g:'Drink',   n:'Alcohol yesterday',           dir:'up'},
+  {k:'thirsty', g:'Drink',   n:'Thirsty, not drunk much',     dir:'down'},
+  {k:'trained', g:'Body',    n:'Just trained, sweaty',        dir:'down'},
+  {k:'hard',    g:'Body',    n:'Sore from a hard session',    dir:'up'},
+  {k:'badsleep',g:'Body',    n:'Poor sleep',                  dir:'neutral'},
+  {k:'ill',     g:'Body',    n:'Feeling unwell',              dir:'neutral'},
+  {k:'period',  g:'Body',    n:'Period',                      dir:'up', fem:true},
 ];
 const TAG_BY=Object.fromEntries(WEIGH_TAGS.map(t=>[t.k,t]));
 let wiTags=new Set();
@@ -3101,7 +3104,7 @@ function renderWeighTags(){
 function toggleWeighTag(k){
   // "Been to the toilet" and "Not been yet" are the same question; so are
   // "fasted" and "already eaten". Picking one must clear its opposite.
-  const OPP={toilet:'noloo',noloo:'toilet',fasted:'ate',ate:'fasted',trained:'fasted'};
+  const OPP={toilet:'noloo',noloo:'toilet',fasted:'ate',ate:'fasted'};
   if(wiTags.has(k))wiTags.delete(k); else {wiTags.add(k); if(OPP[k])wiTags.delete(OPP[k]);}
   renderWeighTags();
 }
