@@ -281,6 +281,21 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .ex-anims{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;background:var(--bg2);border-right:0.5px solid var(--border);min-width:164px;width:164px;flex-shrink:0;justify-content:center}
 .exfig{width:144px;height:144px;display:block;object-fit:contain;border-radius:var(--r-md);background:#fff}
 .exfig-missing{display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:38px;background:var(--bg)}
+.wtag-wrap{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.wtag-hd{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.wtag-hd span{display:block;font-weight:500;font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4}
+.wtags{display:flex;flex-wrap:wrap;gap:6px}
+.wtag{font:inherit;font-size:12px;line-height:1;padding:7px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:var(--bg);color:var(--text2);transition:background .12s,border-color .12s,color .12s}
+.wtag:active{transform:scale(.97)}
+.wtag.on{background:var(--green-dim,rgba(29,158,117,.16));border-color:var(--green);color:var(--green)}
+.wtag.on.up{background:rgba(239,68,68,.14);border-color:var(--red);color:var(--red)}
+.wtag.on.down{background:rgba(96,165,250,.16);border-color:#60A5FA;color:#60A5FA}
+.wtag-grp{width:100%;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:4px 0 -2px}
+.log-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.log-tag{font-size:10px;padding:2px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--text3)}
+.log-why{font-size:11px;color:var(--text3);margin-top:3px;font-style:italic}
+.log-row.notclean .log-w{opacity:.72}
 .exfig-note{margin:6px auto 0;max-width:190px;font-size:11px;line-height:1.35;color:var(--text3);text-align:center;display:flex;gap:4px;align-items:flex-start;justify-content:center}
 .exfig-note .ti{font-size:12px;flex:0 0 auto;margin-top:1px}
 .view-lbl{font-size:9px;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;line-height:1}
@@ -526,13 +541,13 @@ body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .scard-sub{font-size:10px;color:var(--text3);margin-top:3px;line-height:1.3}
 .scard-val{font-size:26px;font-weight:600}
 .scard-unit{font-size:13.5px;color:var(--text2)}
-.log-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:0.5px solid var(--border);font-size:14.5px}
+.log-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:0.5px solid var(--border);font-size:14.5px}
+.log-row>:first-child{flex:1 1 auto;min-width:0}
+.log-row>:last-child{flex:0 0 auto;white-space:nowrap}
 .log-row:last-child{border-bottom:none}
 .log-date{color:var(--text2);font-size:13px}
 .log-w{font-weight:600}
-.delta{font-size:12.5px;margin-left:7px}
-.delta.up{color:var(--red)}
-.delta.dn{color:var(--green)}
+.delta{font-size:12.5px;margin-left:7px;color:var(--text3)}
 .chart-wrap{position:relative;height:200px;margin-bottom:.5rem}
 .heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:1rem;width:100%}
 .hcell{height:48px;border-radius:7px;background:var(--bg2);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:var(--text3)}
@@ -807,8 +822,12 @@ button,select,input{touch-action:manipulation}
       <div class="fg"><label class="flabel" for="wi-date">Date</label><input class="finput" type="date" id="wi-date"></div>
       <div class="fg" style="max-width:110px"><label class="flabel" for="wi-time">Time</label><input class="finput" type="time" id="wi-time"></div>
       <div class="fg"><label class="flabel" for="wi-weight">Weight (kg)</label><input class="finput" type="number" id="wi-weight" placeholder="75.0" step="0.1" min="30" max="300"></div>
-      <div class="fg" style="max-width:120px"><label class="flabel" for="wi-note">Note</label><input class="finput" type="text" id="wi-note" placeholder="after breakfast…"></div>
+      <div class="fg" style="max-width:120px"><label class="flabel" for="wi-note">Note</label><input class="finput" type="text" id="wi-note" placeholder="anything else…"></div>
       <button class="btn-g" onclick="logWeight()"><i class="ti ti-plus" aria-hidden="true"></i> Log</button>
+    </div>
+    <div class="wtag-wrap">
+      <div class="wtag-hd">What was going on? <span>Scale weight swings a kilo or more on water alone — these let the app tell that apart from real change.</span></div>
+      <div class="wtags" id="wiTags"></div>
     </div>
   </div>
   <div class="stats-g" id="weightStats"></div>
@@ -3034,6 +3053,96 @@ function startLightDay(ymd){
   S.dayPlan=S.dayPlan||{};S.dayPlan[ymd]=lightPickFor(ymd);save();renderWorkout();
 }
 
+
+// ── WEIGH-IN CONDITIONS ───────────────────────────────────────────────────────
+// Scale weight swings 1-2 kg on water, gut contents and glycogen alone, which is
+// larger than a fortnight of real change. Without context the app cannot tell a
+// salty dinner from genuine gain. These flags record the CONDITIONS of a weigh-in.
+//
+// Deliberately NOT done: subtracting an estimated "+0.8 kg for a salty meal".
+// Those numbers vary hugely between people and days; applying them would invent
+// data and hide the real reading. The flags are used for two honest things only:
+//   1. marking which weigh-ins are comparable with each other, and
+//   2. explaining a jump the user can already see.
+// The trend that smooths the noise is a plain 7-day average of every entry.
+const WEIGH_TAGS=[
+  {k:'fasted',  g:'This morning', n:'First thing, fasted', dir:'clean'},
+  {k:'toilet',  g:'This morning', n:'Been to the toilet',  dir:'clean'},
+  {k:'noloo',   g:'This morning', n:'Not been yet',        dir:'up'},
+  {k:'ate',     g:'This morning', n:'Already eaten',       dir:'up'},
+  {k:'trained', g:'This morning', n:'Just trained',        dir:'down'},
+  {k:'thirsty', g:'This morning', n:'Thirsty / dehydrated',dir:'down'},
+  {k:'latemeal',g:'Yesterday',    n:'Late or big meal',    dir:'up'},
+  {k:'salty',   g:'Yesterday',    n:'Salty food',          dir:'up'},
+  {k:'carbs',   g:'Yesterday',    n:'Lots of carbs',       dir:'up'},
+  {k:'alcohol', g:'Yesterday',    n:'Alcohol',             dir:'up'},
+  {k:'hard',    g:'Yesterday',    n:'Hard session',        dir:'up'},
+  {k:'badsleep',g:'Other',        n:'Poor sleep',          dir:'neutral'},
+  {k:'ill',     g:'Other',        n:'Ill',                 dir:'neutral'},
+  {k:'period',  g:'Other',        n:'Period',              dir:'up', fem:true},
+];
+const TAG_BY=Object.fromEntries(WEIGH_TAGS.map(t=>[t.k,t]));
+let wiTags=new Set();
+function weighTagList(){
+  const sex=(S.profile&&S.profile.sex)||'';
+  return WEIGH_TAGS.filter(t=>!t.fem||sex==='female');
+}
+function renderWeighTags(){
+  const box=document.getElementById('wiTags'); if(!box)return;
+  let html='',grp='';
+  for(const t of weighTagList()){
+    if(t.g!==grp){grp=t.g;html+=`<div class="wtag-grp">${grp}</div>`}
+    const on=wiTags.has(t.k);
+    html+=`<button type="button" class="wtag${on?' on '+t.dir:''}" aria-pressed="${on}"
+      onclick="toggleWeighTag('${t.k}')">${t.n}</button>`;
+  }
+  box.innerHTML=html;
+}
+function toggleWeighTag(k){
+  // "Been to the toilet" and "Not been yet" are the same question; so are
+  // "fasted" and "already eaten". Picking one must clear its opposite.
+  const OPP={toilet:'noloo',noloo:'toilet',fasted:'ate',ate:'fasted',trained:'fasted'};
+  if(wiTags.has(k))wiTags.delete(k); else {wiTags.add(k); if(OPP[k])wiTags.delete(OPP[k]);}
+  renderWeighTags();
+}
+// A weigh-in is comparable with other weigh-ins when nothing was pushing it
+// either way. Untagged old entries count as comparable - they predate the
+// feature and marking them all suspect would rewrite history.
+function isCleanWeigh(e){
+  const t=e.tags; if(!t||!t.length)return true;
+  return !t.some(k=>(TAG_BY[k]||{}).dir==='up'||(TAG_BY[k]||{}).dir==='down');
+}
+// 7-day average by DATE, not by entry index: logging is sparse, so "the last 7
+// entries" could span a month and would not smooth anything.
+function weighTrend(ws,i){
+  const end=new Date(ws[i].date+'T00:00:00'), win=[];
+  for(let j=i;j>=0;j--){
+    const d=new Date(ws[j].date+'T00:00:00');
+    if((end-d)/86400000>6)break;
+    win.push(ws[j].weight);
+  }
+  return +(win.reduce((a,b)=>a+b,0)/win.length).toFixed(2);
+}
+function weighWhy(e,prev,delta){
+  if(delta===null||Math.abs(delta)<0.6)return'';
+  const nm=(t,dir)=>(t||[]).filter(k=>(TAG_BY[k]||{}).dir===dir).map(k=>TAG_BY[k].n.toLowerCase());
+  const dir=delta>0?'up':'down';
+  const hits=nm(e.tags,dir);
+  if(hits.length)
+    return `${delta>0?'Up':'Down'} ${Math.abs(delta)} kg, and you flagged ${hits.join(' + ')} — likely water, not ${delta>0?'gain':'loss'}.`;
+  // A big DROP is often just the previous weigh-in having been inflated. The
+  // explanation lives on the earlier entry, so look back one before calling it real.
+  if(delta<0&&prev){
+    const was=nm(prev.tags,'up');
+    if(was.length)return `Down ${Math.abs(delta)} kg, but the day before was flagged ${was.join(' + ')} — this is the truer reading of the two.`;
+  }
+  if(delta>0&&prev){
+    const was=nm(prev.tags,'down');
+    if(was.length)return `Up ${Math.abs(delta)} kg, but the day before was flagged ${was.join(' + ')} — that one read low, so this is less of a gain than it looks.`;
+  }
+  return'';
+}
+
 // ── WEIGHT ────────────────────────────────────────────────────────────────────
 let wChart=null;
 function logWeight(){
@@ -3044,7 +3153,7 @@ function logWeight(){
   if(!d||isNaN(w)||w<20||w>400){alert('Enter a valid date and weight.');return}
   const firstEver=!(S.weights||[]).length;
   S.weights=S.weights.filter(e=>e.date!==d);
-  S.weights.push({date:d,time:t,weight:w,note});
+  S.weights.push({date:d,time:t,weight:w,note,tags:[...wiTags]});
   S.weights.sort((a,b)=>a.date.localeCompare(b.date));
   // Pin the baseline on the very first log so it can never drift afterwards.
   ensureProfile();
@@ -3052,32 +3161,50 @@ function logWeight(){
   save();
   document.getElementById('wi-weight').value='';
   document.getElementById('wi-note').value='';
+  wiTags.clear(); renderWeighTags();
   renderWeight();
 }
 function deleteWeight(date){S.weights=S.weights.filter(e=>e.date!==date);save();renderWeight()}
 function renderWeight(){
+  renderWeighTags();
   const ws=S.weights, latest=ws.length?ws[ws.length-1]:null, start=startWeight();
-  const diff=(latest&&start!=null)?+(latest.weight-start).toFixed(1):null;
+  // Headline change is measured from the 7-day TREND, not the newest reading.
+  // One salty dinner moves a single weigh-in by more than a fortnight of real
+  // progress, and that was making the number jump around for no reason.
+  const trend=ws.length?weighTrend(ws,ws.length-1):null;
+  const basis=trend!=null?trend:(latest?latest.weight:null);
+  const diff=(basis!=null&&start!=null)?+(basis-start).toFixed(1):null;
   // Which direction counts as progress depends on the goal — gaining is the
   // POINT on a muscle goal, so it must not be painted red.
   const good=currentGoal()==='fat'?-1:1;
   const col=(diff===null||diff===0)?'var(--text)':(Math.sign(diff)===good?'var(--green)':'var(--red)');
   document.getElementById('weightStats').innerHTML=`
-    <div class="scard"><div class="scard-lbl">Current</div><div class="scard-val">${latest?latest.weight:'—'} <span class="scard-unit">kg</span></div></div>
+    <div class="scard"><div class="scard-lbl">Last reading</div><div class="scard-val">${latest?latest.weight:'—'} <span class="scard-unit">kg</span></div>${latest&&!isCleanWeigh(latest)?`<div class="scard-sub">conditions flagged</div>`:''}</div>
+    <div class="scard"><div class="scard-lbl">Trend</div><div class="scard-val">${trend!=null?trend.toFixed(1):'—'} <span class="scard-unit">kg</span></div><div class="scard-sub">7-day average</div></div>
     <div class="scard"><div class="scard-lbl">Starting</div><div class="scard-val">${start!=null?start:'—'} <span class="scard-unit">kg</span></div>${startWeightLabel()?`<div class="scard-sub">${startWeightLabel()}</div>`:''}</div>
-    <div class="scard"><div class="scard-lbl">Total change</div><div class="scard-val" style="color:${col}">${diff===null?'—':(diff>0?'+':'')+diff} <span class="scard-unit">kg</span></div></div>
-    <div class="scard"><div class="scard-lbl">Entries</div><div class="scard-val">${ws.length}</div></div>`;
+    <div class="scard"><div class="scard-lbl">Total change</div><div class="scard-val" style="color:${col}">${diff===null?'—':(diff>0?'+':'')+diff} <span class="scard-unit">kg</span></div><div class="scard-sub">trend vs start</div></div>`;
   const wrap=document.getElementById('chartWrap');
   if(wChart){wChart.destroy();wChart=null}
   wrap.innerHTML='<canvas id="weightChart"></canvas>';
   if(ws.length>1){
     wChart=new Chart(document.getElementById('weightChart'),{type:'line',data:{
       labels:ws.map(e=>new Date(e.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})),
-      datasets:[{data:ws.map(e=>e.weight),borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.07)',borderWidth:2,pointBackgroundColor:'#1D9E75',pointRadius:4,tension:0.3,fill:true}]
+      datasets:[{data:ws.map(e=>e.weight),borderColor:'rgba(29,158,117,0.38)',backgroundColor:'rgba(29,158,117,0.05)',borderWidth:1.5,
+          // a flagged weigh-in is drawn hollow, so a spike you already explained
+          // is visibly not the same kind of data point as a clean morning
+          pointBackgroundColor:ws.map(e=>isCleanWeigh(e)?'#1D9E75':'rgba(0,0,0,0)'),
+          pointBorderColor:'#1D9E75',pointBorderWidth:1.5,pointRadius:4,tension:0.3,fill:true},
+        {data:ws.map((e,i)=>weighTrend(ws,i)),borderColor:'#1D9E75',borderWidth:2.5,pointRadius:0,tension:0.35,fill:false}]
         // a flat dashed line at the target, so the gap is visible at a glance
         .concat((S.profile&&S.profile.targetKg>0)?[{data:ws.map(()=>S.profile.targetKg),
           borderColor:'#60A5FA',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:0}]:[])
-    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y} kg`}}},
+    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{
+        title:c=>c[0].datasetIndex===1?'7-day trend':c[0].label,
+        label:c=>{
+          if(c.datasetIndex===1)return `${c.parsed.y.toFixed(1)} kg average`;
+          const e=ws[c.dataIndex], tg=(e.tags||[]).map(k=>(TAG_BY[k]||{}).n).filter(Boolean);
+          return [`${c.parsed.y} kg`].concat(tg.length?tg:[]);
+        }}}},
       scales:{y:{grid:{color:'rgba(128,128,128,0.08)'},ticks:{color:'#888',font:{size:11}}},x:{grid:{display:false},ticks:{color:'#888',font:{size:11},maxTicksLimit:7}}}}});
   } else {
     wrap.style.position='relative';
@@ -3088,10 +3215,14 @@ function renderWeight(){
   lg.innerHTML=[...ws].reverse().map((e,ri,arr)=>{
     const prev=arr[ri+1],delta=prev?+(e.weight-prev.weight).toFixed(1):null;
     const timeStr=e.time?`<span style="font-size:10px;color:var(--text3);margin-left:4px">${e.time}</span>`:'';
-    return`<div class="log-row">
+    const tg=(e.tags||[]).map(k=>(TAG_BY[k]||{}).n).filter(Boolean);
+    const why=weighWhy(e,prev,delta);
+    return`<div class="log-row${isCleanWeigh(e)?'':' notclean'}">
       <div>
         <div class="log-date">${new Date(e.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}${timeStr}</div>
         ${e.note?`<div style="font-size:11px;color:var(--text3)">${e.note}</div>`:''}
+        ${tg.length?`<div class="log-tags">${tg.map(n=>`<span class="log-tag">${n}</span>`).join('')}</div>`:''}
+        ${why?`<div class="log-why">${why}</div>`:''}
       </div>
       <div style="display:flex;align-items:center;gap:8px">
         <span class="log-w">${e.weight} kg</span>
