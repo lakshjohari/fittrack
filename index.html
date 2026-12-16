@@ -1290,7 +1290,7 @@ const WED_V5={day:'Wed',name:'Legs',focus:'Power · Quads · Hamstrings · Glute
   ]};
 const FRI_V5={day:'Fri',name:'Upper',focus:'Full upper · Vertical pull · Grip',type:'strength',
   blocks:[{label:'Heavy — straight sets',note:'finish all sets · rest 90s',count:3,kind:'straight'},
-          {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 60s/round',count:4,kind:'circuit'}],
+          {label:'Circuit finisher',note:'1 set each, repeat ×3 · rest 60s/round',count:5,kind:'circuit'}],
   exercises:[
    {name:'Chin-up',meta:'Pull-up bar',sets:3,reps:'5–10',anim:'chinup',rest:'90s',tip:'Palms toward you — the best biceps builder you own',
     steps:['Hang with palms facing you, hands about shoulder width.','Set the shoulder blades down before pulling.','Pull until your chin clears the bar, elbows tight to your sides.','Lower slowly and completely.','Too hard? Band under the feet, or lower yourself as slowly as possible from the top.'],
@@ -1301,6 +1301,25 @@ const FRI_V5={day:'Fri',name:'Upper',focus:'Full upper · Vertical pull · Grip'
    {name:'Push-ups',meta:'Bodyweight',sets:3,reps:'12–20',anim:'pushup',rest:'60s',tip:'Near-failure each set, perfect form'},
    {name:'Overhead tricep extension',meta:'Dumbbell',sets:3,reps:'10–12',anim:'extension',rest:'60s',tip:'Keep upper arms still'},
    {name:'Hand gripper squeeze',meta:'Hand gripper',sets:3,reps:'15–20 each hand',anim:'gripper',rest:'45s',tip:'Full close, 1s squeeze, slow open'},
+   // Appended at the END of the day on purpose. Set keys are (weekday, index),
+   // so inserting anywhere else would silently re-label every Friday set logged
+   // after it. Appending cannot shift an existing index, which is why this does
+   // not need a new plan version.
+   {name:'Dumbbell shrug',meta:'Dumbbells',sets:3,reps:'12\u201315',anim:'',rest:'60s',
+    tip:'Straight up to the ears, pause at the top \u2014 never roll the shoulders',
+    steps:['Stand tall with a dumbbell in each hand, arms straight down by your sides.',
+      'Keep your arms completely straight \u2014 this is not a row, the elbows do not bend.',
+      'Lift both shoulders straight up towards your ears, as high as they will go.',
+      'Pause and squeeze hard at the top for a second. That pause is most of the exercise.',
+      'Lower slowly and let the shoulders stretch down at the bottom before the next rep.',
+      'Do not roll your shoulders backwards or forwards \u2014 it adds nothing and grinds the joint.'],
+    alts:[{name:'Backpack shrug',meta:'Loaded backpack',sets:3,reps:'15\u201320',anim:'',rest:'60s',
+      tip:'No dumbbells \u2014 hold the loaded bag by its top handle',
+      steps:['Load a backpack and hold it in front of you by the top handle, arms straight.',
+        'Stand tall, brace your stomach, and keep your arms straight throughout.',
+        'Shrug both shoulders straight up towards your ears.',
+        'Pause and squeeze at the top, then lower slowly.',
+        'Lighter than dumbbells, so use the higher rep range and a slow lowering.']}]}
   ]};
 const SAT_V5={day:'Sat',name:'Legs & Core',focus:'Second leg day · Waist · Carry',type:'cardio',
   info:'Core work builds the muscle under the love handles — it does not burn the fat on top of them, and nothing can target fat by area. These four are chosen to make the waist <b>stronger and tighter</b> rather than thicker: heavy loaded side bends would do the opposite. The fat itself comes off through the kitchen and the rope.',
@@ -1439,9 +1458,9 @@ const CLIP_NOTE={
   'Water-bottle rear delt fly':'Clip shows dumbbells — use full water bottles instead.',
   'Pike push-up':'Clip rolls on into a cobra \u2014 just press back up to the pike.',
   'Reverse lunge':'Clip shows walking lunges \u2014 step backwards instead, returning to the start.',
-  'Bulgarian split squat':'Clip shows a flat split squat \u2014 put your back foot up on the bench.',
   'Single-arm row':'Clip shows both arms \u2014 row one at a time, braced on the bench.',
   'Plank hold':'Clip adds a twist \u2014 just hold the plank still.',
+  'Dumbbell chest fly':'Clip uses a decline bench \u2014 do yours flat. The arc of the arms is the same.',
   'Floor chest press':'Clip shows a bench \u2014 lie on the floor; your elbows stop there.',
   'Wide push-up':'Clip shows a standard push-up — set your hands wider.',
 };
